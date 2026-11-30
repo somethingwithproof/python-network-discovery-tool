@@ -271,6 +271,7 @@ def test_release_please_config_matches_the_release_checks():
     assert package["include-component-in-tag"] is False
     assert package["draft"] is True
     assert package["force-tag-creation"] is True
+    assert "release-as" not in package
     # The lock records the project's own version; release.py rejects a mismatch.
     (lock,) = package["extra-files"]
     assert lock == {
