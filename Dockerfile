@@ -4,7 +4,7 @@
 
 # Python 3.14 slim (Debian 13), pinned by digest. The tag stays in the reference so
 # Dependabot keeps tracking the slim image rather than the full one.
-FROM python:3.15-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS builder
+FROM python:3.15-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.12.23@sha256:61d393e44e249f2e4b526b6c7ddcecce245946826e608e11c93ad4f5bba55b21 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
@@ -15,7 +15,7 @@ RUN uv sync --locked --no-dev --group build --no-build --no-install-project \
     && uv sync --locked --no-dev --no-build --no-install-project \
     && uv pip install --python .venv/bin/python --no-build --no-deps /wheels/*.whl
 
-FROM python:3.15-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS runtime
+FROM python:3.15-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
 LABEL org.opencontainers.image.title="hostcensus" \
       org.opencontainers.image.description="Service inventory for networks you administer" \
       org.opencontainers.image.source="https://github.com/somethingwithproof/python-network-discovery-tool" \
