@@ -37,6 +37,8 @@ jobs:
         push: false
         load: true
         tags: hostcensus:test
+        # Refresh OS packages even when the base digest and Dockerfile are unchanged.
+        no-cache-filters: runtime
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
