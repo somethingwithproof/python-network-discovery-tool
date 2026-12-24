@@ -16,7 +16,7 @@ titles. Keep lockfile updates with their manifest changes. Validate Python chang
 with the supported Python matrix, Ruff, strict mypy, and the Compose integration
 lab. Run container checks for base-image updates.
 
-The metadata-only auto-merge workflow uses `pull_request_target`, verifies the
+The metadata-only auto-merge workflow uses `pull_request`, verifies the
 Dependabot author and same-repository branch, and never checks out PR code.
 Eligible uv and Actions minor/patch updates may queue squash auto-merge only when
 main's rules require the listed CI and security gates. It does not submit automated

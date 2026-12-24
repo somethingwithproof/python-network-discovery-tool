@@ -5,8 +5,10 @@
 name: Dependabot Auto-Merge
 
 on:
+  # GitHub blocks pull_request_target on public repositories by default. The
+  # permissions below give Dependabot runs the write token they need.
   # Metadata only: never check out or execute pull-request code with this token.
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:
