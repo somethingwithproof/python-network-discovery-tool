@@ -53,28 +53,39 @@ jobs:
             exit 0
           fi
           gh pr list --state open --base main --app dependabot --limit 100 \
-            --json number,isDraft,isCrossRepository,headRefName,headRefOid \
+            --json number,isDraft,isCrossRepository,headRefName,headRefOid,autoMergeRequest \
             --jq '.[] | select((.isDraft or .isCrossRepository) | not) |
               select(.headRefName | test("^dependabot/(uv|github_actions)/")) |
-              [.number, .headRefOid] | @tsv' > "$RUNNER_TEMP/prs.tsv"
+              [.number, .headRefOid, (.autoMergeRequest.enabledBy.login // "none")] | @tsv' > "$RUNNER_TEMP/prs.tsv"
           failed=0
-          while IFS=$'\t' read -r pr head; do
+          while IFS=$'\t' read -r pr head queued_by; do
             if ! gh api --paginate --slurp "repos/$GH_REPO/pulls/$pr/commits" > "$RUNNER_TEMP/commits.json"; then
               echo "::error::Could not read the commits of PR #$pr"
               failed=1
               continue
             fi
-            # Dependabot records an update-type for every dependency. Require
-            # its verified commits only, and patch or minor for every entry.
+            # Some updates have no update-type, so count one for each dependency.
+            # GitHub commits for Dependabot as web-flow; author alone is not proof.
             if ! jq -e '
+              def entries($re): [.[].commit.message | scan($re)] | flatten;
               add |
-              all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified) and
-              ([.[].commit.message | scan("update-type: *(\\S+)") | .[0]] |
-                length > 0 and all(.[]; . == "version-update:semver-patch" or . == "version-update:semver-minor"))
+              entries("(?m)^- dependency-name: *(\\S+)") as $names |
+              entries("(?m)^ +update-type: *(\\S+)") as $types |
+              length > 0 and
+              all(.[]; .author.login == "dependabot[bot]" and
+                .committer.login == "web-flow" and .commit.verification.verified) and
+              ($names | length) > 0 and ($names | length) == ($types | length) and
+              all($types[]; . == "version-update:semver-patch" or . == "version-update:semver-minor")
             ' "$RUNNER_TEMP/commits.json" >/dev/null; then
               echo "::notice::PR #$pr needs manual review"
+              # Leave a merge that a maintainer queued.
+              if [[ "$queued_by" == *github-actions* ]] && ! gh pr merge "$pr" --disable-auto; then
+                echo "::error::Could not remove PR #$pr from auto-merge"
+                failed=1
+              fi
               continue
             fi
+            [ "$queued_by" = none ] || continue
             if ! gh pr merge "$pr" --auto --squash --match-head-commit "$head"; then
               echo "::error::Could not queue PR #$pr"
               failed=1
