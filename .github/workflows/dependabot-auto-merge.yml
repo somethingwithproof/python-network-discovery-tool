@@ -5,49 +5,36 @@
 name: Dependabot Auto-Merge
 
 on:
-  # GitHub blocks pull_request_target on public repositories by default. The
-  # permissions below give Dependabot runs the write token they need.
-  # Metadata only: never check out or execute pull-request code with this token.
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+  # Scheduled so that the job always runs the revision on main. A pull request
+  # must not choose the code that receives the write token.
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependabot-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: dependabot-auto-merge
+  cancel-in-progress: false
 
 jobs:
   dependabot-auto-merge:
     if: >-
       github.repository == 'somethingwithproof/python-network-discovery-tool' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.base.ref == 'main'
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - name: Read verified Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
-        with:
-          github-token: ${{ github.token }}
       - name: Queue eligible updates behind required checks
-        if: >-
-          (steps.metadata.outputs.package-ecosystem == 'uv' ||
-           steps.metadata.outputs.package-ecosystem == 'github_actions' ||
-           steps.metadata.outputs.package-ecosystem == 'github-actions') &&
-          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-           steps.metadata.outputs.update-type == 'version-update:semver-minor')
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
+          set -euo pipefail
           # --auto can merge immediately without required checks. Fail closed
           # until the default-branch rules enforce CI and security gates.
           gh api "repos/$GH_REPO/rules/branches/main" > "$RUNNER_TEMP/branch-rules.json"
@@ -65,4 +52,32 @@ jobs:
             echo "Auto-merge requires CI and security checks in main branch rules." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh pr merge --auto --squash "$PR_URL"
+          gh pr list --state open --base main --app dependabot --limit 100 \
+            --json number,isDraft,isCrossRepository,headRefName,headRefOid \
+            --jq '.[] | select((.isDraft or .isCrossRepository) | not) |
+              select(.headRefName | test("^dependabot/(uv|github_actions)/")) |
+              [.number, .headRefOid] | @tsv' > "$RUNNER_TEMP/prs.tsv"
+          failed=0
+          while IFS=$'\t' read -r pr head; do
+            if ! gh api --paginate --slurp "repos/$GH_REPO/pulls/$pr/commits" > "$RUNNER_TEMP/commits.json"; then
+              echo "::error::Could not read the commits of PR #$pr"
+              failed=1
+              continue
+            fi
+            # Dependabot records an update-type for every dependency. Require
+            # its verified commits only, and patch or minor for every entry.
+            if ! jq -e '
+              add |
+              all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified) and
+              ([.[].commit.message | scan("update-type: *(\\S+)") | .[0]] |
+                length > 0 and all(.[]; . == "version-update:semver-patch" or . == "version-update:semver-minor"))
+            ' "$RUNNER_TEMP/commits.json" >/dev/null; then
+              echo "::notice::PR #$pr needs manual review"
+              continue
+            fi
+            if ! gh pr merge "$pr" --auto --squash --match-head-commit "$head"; then
+              echo "::error::Could not queue PR #$pr"
+              failed=1
+            fi
+          done < "$RUNNER_TEMP/prs.tsv"
+          exit "$failed"
