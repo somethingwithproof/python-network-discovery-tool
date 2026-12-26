@@ -5,6 +5,18 @@ SPDX-License-Identifier: MIT
 
 # Changelog
 
+## [3.1.1](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.0...v3.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ci:** run Dependabot auto-merge on a schedule ([#192](https://github.com/somethingwithproof/python-network-discovery-tool/issues/192)) ([627232c](https://github.com/somethingwithproof/python-network-discovery-tool/commit/627232c0812e4798259c44208039b0f84d9d7f93))
+
+
+### Documentation
+
+* correct the checkout version and the translated locale count ([#194](https://github.com/somethingwithproof/python-network-discovery-tool/issues/194)) ([11d286f](https://github.com/somethingwithproof/python-network-discovery-tool/commit/11d286f964e17b83b36583c4cd6b0f162f4eb54c))
+
 ## [3.1.0](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.0.0...v3.1.0) (2026-12-15)
 
 
