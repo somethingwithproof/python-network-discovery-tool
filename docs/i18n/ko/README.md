@@ -52,7 +52,7 @@ CI는 Linux 및 macOS 환경의 Python 3.12, 3.13, 3.14와 격리된 Compose
 사용합니다. SemVer 호환성 계약과 GitHub 릴리스 프로세스는
 [버전 관리 및 릴리스](../../../docs/releasing.md)를 참조하세요. 릴리스 배지는 현재 체크아웃이 아니라
 게시된 아티팩트를 기준으로 합니다. 현재 최신 게시 태그는 `v0.3.0`이며, 이 체크아웃은
-패키지 버전 `3.0.0`을 사용합니다. 여기에 문서화된 인벤토리 기능을 사용하려면 체크아웃에서 직접 설치하세요.
+패키지 버전 `3.x`을 사용합니다. 여기에 문서화된 인벤토리 기능을 사용하려면 체크아웃에서 직접 설치하세요.
 
 먼저 [설치](#install)를 진행한 다음 [프로파일 및 기록](#inventory-profiles-preflight-and-local-history)을 확인하세요.
 연동 세부 정보는 [서비스 핑거프린트](#fingerprints),
@@ -437,7 +437,7 @@ Scorecard는 과거 리뷰 활동, 기여자 다양성 및 릴리스 출처 증�
 
 ## 현지화
 
-CLI 메시지와 터미널 요약/diff 표는 추가 런타임 의존성 없이 45개 로캘(`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`)을 지원합니다. 로캘 결정은 `--lang`, 그다음 `LC_ALL`, `LC_MESSAGES`, `LANG` 순서를 따르며 기본 폴백은 `en`입니다. JSON 스키마, CSV 열 및 내보내기 스크립트는 모든 로캘에서 동일하게 유지됩니다.
+CLI 메시지와 터미널 요약/diff 표는 추가 런타임 의존성 없이 48개 로캘(`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`)을 지원합니다. 로캘 결정은 `--lang`, 그다음 `LC_ALL`, `LC_MESSAGES`, `LANG` 순서를 따르며 기본 폴백은 `en`입니다. JSON 스키마, CSV 열 및 내보내기 스크립트는 모든 로캘에서 동일하게 유지됩니다.
 
 ```bash
 hostcensus --lang de version

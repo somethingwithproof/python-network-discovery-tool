@@ -52,7 +52,7 @@ des profils à slots avec arguments nommés uniquement et un nettoyage asynchron
 versions d'exécution. Consultez [Gestion des versions et publications](../../../docs/releasing.md) pour le contrat
 de compatibilité SemVer et le processus de publication GitHub. Le badge de version décrit
 les artefacts publiés et non la copie de travail : le dernier tag publié est actuellement
-`v0.3.0`, tandis que cette copie de travail utilise la version de paquet `3.0.0`. Installez depuis la copie
+`v0.3.0`, tandis que cette copie de travail utilise la version de paquet `3.x`. Installez depuis la copie
 de travail pour profiter des fonctionnalités d'inventaire documentées ici.
 
 Commencez par [l'installation](#install), puis par [les profils et l'historique](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ que chaque contrôle de gouvernance ou de release historique est satisfait. Cons
 
 ## Localisation
 
-Les messages de la CLI ainsi que les tableaux de synthèse et de comparaison dans le terminal prennent en charge 45 locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) sans aucune dépendance d'exécution supplémentaire. La résolution suit l'ordre `--lang`, puis `LC_ALL`, `LC_MESSAGES` et `LANG`, avec repli sur `en`. Les schémas JSON, les colonnes CSV et les scripts d'export restent inchangés quelle que soit la locale.
+Les messages de la CLI ainsi que les tableaux de synthèse et de comparaison dans le terminal prennent en charge 48 locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) sans aucune dépendance d'exécution supplémentaire. La résolution suit l'ordre `--lang`, puis `LC_ALL`, `LC_MESSAGES` et `LANG`, avec repli sur `en`. Les schémas JSON, les colonnes CSV et les scripts d'export restent inchangés quelle que soit la locale.
 
 ```bash
 hostcensus --lang de version

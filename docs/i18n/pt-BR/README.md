@@ -52,7 +52,7 @@ perfis com slots somente por palavra-chave e limpeza assíncrona estruturada, ma
 versões do runtime. Consulte [Versionamento e lançamentos](../../../docs/releasing.md) para o contrato de
 compatibilidade SemVer e o processo de release no GitHub. O badge de release descreve
 artefatos publicados, não o checkout: a tag publicada mais recente é atualmente
-`v0.3.0`, enquanto este checkout usa a versão de pacote `3.0.0`. Instale a partir do checkout
+`v0.3.0`, enquanto este checkout usa a versão de pacote `3.x`. Instale a partir do checkout
 para usar os recursos de inventário documentados aqui.
 
 Comece pela [instalação](#install) e, em seguida, veja [perfis e histórico](#inventory-profiles-preflight-and-local-history).
@@ -443,7 +443,7 @@ de que toda verificação de governança ou de lançamento histórico seja atend
 
 ## Localização
 
-Mensagens da CLI e tabelas de resumo/diff no terminal suportam 45 idiomas (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) sem dependências adicionais de runtime. A resolução respeita `--lang`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`, usando `en` como fallback. Esquemas JSON, colunas CSV e scripts de exportação permanecem inalterados em todos os idiomas.
+Mensagens da CLI e tabelas de resumo/diff no terminal suportam 48 idiomas (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) sem dependências adicionais de runtime. A resolução respeita `--lang`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`, usando `en` como fallback. Esquemas JSON, colunas CSV e scripts de exportação permanecem inalterados em todos os idiomas.
 
 ```bash
 hostcensus --lang de version

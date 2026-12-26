@@ -52,7 +52,7 @@ mga keyword-only slotted profile at structured async cleanup habang pinapanatili
 bersyon ng runtime. Tingnan ang [Pagbe-bersyon at mga release](../../../docs/releasing.md) para sa SemVer
 compatibility contract at proseso ng pag-release sa GitHub. Inilalarawan ng release badge ang
 mga nai-publish na artifact, hindi ang checkout: ang pinakabagong nai-publish na tag ay kasalukuyang
-`v0.3.0`, habang ang checkout na ito ay gumagamit ng bersyon ng package na `3.0.0`. Mag-install mula sa checkout
+`v0.3.0`, habang ang checkout na ito ay gumagamit ng bersyon ng package na `3.x`. Mag-install mula sa checkout
 upang magamit ang mga feature ng imbentaryo na nakadokumento rito.
 
 Magsimula sa [pag-install](#install), pagkatapos ay [mga profile at history](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ na natutugunan ang bawat pagsusuri sa pamamahala o makasaysayang release. Tingna
 
 ## Lokalisasyon
 
-Sinusuportahan ng mga mensahe ng CLI at mga terminal summary/diff table ang 45 locale (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) nang walang dagdag na runtime dependency. Pinaparangalan ng paglutas ang `--lang`, pagkatapos ay `LC_ALL`, `LC_MESSAGES`, at `LANG`, at bumabalik sa `en`. Nananatiling hindi nagbabago ang mga JSON schema, CSV column, at export script sa lahat ng locale.
+Sinusuportahan ng mga mensahe ng CLI at mga terminal summary/diff table ang 48 locale (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) nang walang dagdag na runtime dependency. Pinaparangalan ng paglutas ang `--lang`, pagkatapos ay `LC_ALL`, `LC_MESSAGES`, at `LANG`, at bumabalik sa `en`. Nananatiling hindi nagbabago ang mga JSON schema, CSV column, at export script sa lahat ng locale.
 
 ```bash
 hostcensus --lang de version

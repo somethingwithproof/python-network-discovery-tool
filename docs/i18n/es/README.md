@@ -52,7 +52,7 @@ perfiles con slots y argumentos solo de palabra clave, y limpieza asíncrona est
 versiones de ejecución. Consulta [Versionado y publicaciones](../../../docs/releasing.md) para ver el contrato de compatibilidad SemVer
 y el proceso de publicación en GitHub. La insignia de publicación describe los
 artefactos publicados, no la copia local: la última etiqueta publicada es actualmente
-`v0.3.0`, mientras que esta copia local usa la versión de paquete `3.0.0`. Instala desde la copia local
+`v0.3.0`, mientras que esta copia local usa la versión de paquete `3.x`. Instala desde la copia local
 para usar las funciones de inventario aquí documentadas.
 
 Comienza con la [instalación](#install) y luego revisa [perfiles e historial](#inventory-profiles-preflight-and-local-history).
@@ -443,7 +443,7 @@ de que se cumpla cada comprobación de gobernanza o de publicaciones históricas
 
 ## Localización
 
-Los mensajes de la CLI y las tablas de resumen/diferencias en terminal admiten 45 configuraciones regionales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) sin dependencias adicionales en tiempo de ejecución. La resolución respeta `--lang`, luego `LC_ALL`, `LC_MESSAGES` y `LANG`, recurriendo a `en` por defecto. Los esquemas JSON, las columnas CSV y los scripts de exportación permanecen sin cambios en todas las configuraciones regionales.
+Los mensajes de la CLI y las tablas de resumen/diferencias en terminal admiten 48 configuraciones regionales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) sin dependencias adicionales en tiempo de ejecución. La resolución respeta `--lang`, luego `LC_ALL`, `LC_MESSAGES` y `LANG`, recurriendo a `en` por defecto. Los esquemas JSON, las columnas CSV y los scripts de exportación permanecen sin cambios en todas las configuraciones regionales.
 
 ```bash
 hostcensus --lang de version

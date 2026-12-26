@@ -52,7 +52,7 @@ keyword-only slotted profielen en gestructureerde async-opruiming met behoud van
 runtimeversies. Zie [Versiebeheer en releases](../../../docs/releasing.md) voor het SemVer-compatibiliteitscontract
 en het GitHub-releaseproces. De releasebadge beschrijft gepubliceerde
 artefacten, niet deze checkout: de laatst gepubliceerde tag is momenteel
-`v0.3.0`, terwijl deze checkout pakketversie `3.0.0` gebruikt. Installeer vanuit deze checkout
+`v0.3.0`, terwijl deze checkout pakketversie `3.x` gebruikt. Installeer vanuit deze checkout
 om de hier gedocumenteerde inventarisatiefuncties te gebruiken.
 
 Begin met [installatie](#install) en daarna [profielen en geschiedenis](#inventory-profiles-preflight-and-local-history).
@@ -405,7 +405,7 @@ Scorecard meet ook historische reviewactiviteit, diversiteit van bijdragers en r
 
 ## Lokalisatie
 
-CLI-berichten en samenvattings- en diff-tabellen in de terminal ondersteunen 45 locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) zonder extra runtime-afhankelijkheden. De resolutie volgt `--lang`, daarna `LC_ALL`, `LC_MESSAGES` en `LANG`, met `en` als terugvaloptie. JSON-schema's, CSV-kolommen en exportscripts blijven in alle locales ongewijzigd.
+CLI-berichten en samenvattings- en diff-tabellen in de terminal ondersteunen 48 locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) zonder extra runtime-afhankelijkheden. De resolutie volgt `--lang`, daarna `LC_ALL`, `LC_MESSAGES` en `LANG`, met `en` als terugvaloptie. JSON-schema's, CSV-kolommen en exportscripts blijven in alle locales ongewijzigd.
 
 ```bash
 hostcensus --lang de version

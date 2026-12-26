@@ -52,7 +52,7 @@ profili con slot solo keyword-only e pulizia asincrona strutturata mantenendo il
 versioni di runtime. Consulta [Versioning e rilasci](../../../docs/releasing.md) per il contratto di
 compatibilità SemVer e il processo di rilascio su GitHub. Il badge del rilascio descrive
 gli artefatti pubblicati, non il checkout: il tag pubblicato più recente è attualmente
-`v0.3.0`, mentre questo checkout usa la versione del pacchetto `3.0.0`. Installa dal checkout
+`v0.3.0`, mentre questo checkout usa la versione del pacchetto `3.x`. Installa dal checkout
 per utilizzare le funzionalità di inventario documentate qui.
 
 Inizia con [l'installazione](#install), poi passa a [profili e cronologia](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ che ogni controllo di governance o di rilascio storico sia soddisfatto. Consulta
 
 ## Localizzazione
 
-I messaggi della CLI e le tabelle di riepilogo/diff su terminale supportano 45 impostazioni locali (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) senza dipendenze runtime aggiuntive. La risoluzione rispetta `--lang`, poi `LC_ALL`, `LC_MESSAGES` e `LANG`, ricadendo su `en`. Gli schemi JSON, le colonne CSV e gli script di esportazione rimangono invariati in tutte le lingue.
+I messaggi della CLI e le tabelle di riepilogo/diff su terminale supportano 48 impostazioni locali (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) senza dipendenze runtime aggiuntive. La risoluzione rispetta `--lang`, poi `LC_ALL`, `LC_MESSAGES` e `LANG`, ricadendo su `en`. Gli schemi JSON, le colonne CSV e gli script di esportazione rimangono invariati in tutte le lingue.
 
 ```bash
 hostcensus --lang de version

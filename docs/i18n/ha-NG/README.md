@@ -52,7 +52,7 @@ tsarin bincike masu rami na kalmar maɓalli kawai da tsaftacewar async mai tsari
 sigogin aiki. Duba [Sigogi da fitarwa](../../../docs/releasing.md) don yarjejeniyar dacewar SemVer
 da tsarin fitarwa na GitHub. Alamar fitarwa tana bayyana
 kayan da aka buga ne, ba kwafin ajiya ba: alamar da aka buga ta ƙarshe a halin yanzu ita ce
-`v0.3.0`, yayin da wannan kwafin ke amfani da sigar fakiti `3.0.0`. Shigar daga kwafin ajiyar
+`v0.3.0`, yayin da wannan kwafin ke amfani da sigar fakiti `3.x`. Shigar daga kwafin ajiyar
 don amfani da fasalullukan lissafi da aka rubuta a nan.
 
 Fara da [shigarwa](#install), sannan [tsarin bincike da tarihi](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ cewa kowane binciken shugabanci ko fitarwar tarihi ya cika. Duba
 
 ## Fassara da daidaita harshe
 
-Saƙonnin CLI da teburan taƙaitawa/diff na tashar umarni suna tallafawa harsuna 45 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) ba tare da ƙarin abubuwan dogaro na aiki ba. Warwarewa yana girmama `--lang`, sannan `LC_ALL`, `LC_MESSAGES`, da `LANG`, yana komawa ga `en`. Tsarin JSON, ginshiƙan CSV, da rubutun fitarwa ba su canzawa a duk harsuna.
+Saƙonnin CLI da teburan taƙaitawa/diff na tashar umarni suna tallafawa harsuna 48 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) ba tare da ƙarin abubuwan dogaro na aiki ba. Warwarewa yana girmama `--lang`, sannan `LC_ALL`, `LC_MESSAGES`, da `LANG`, yana komawa ga `en`. Tsarin JSON, ginshiƙan CSV, da rubutun fitarwa ba su canzawa a duk harsuna.
 
 ```bash
 hostcensus --lang de version

@@ -35,7 +35,7 @@ En enstaka portrapport förklarar inte om nästa observation ändrades eller hel
 - **Inventeringshistorik:** transaktionella SQLite-ögonblicksbilder behåller alla observationer; jämförelser håller skannerfel och okända tillstånd synliga.
 - **Interoperabla utdata:** terminal-, JSON- och CSV-rapporter, versionshanterade filögonblicksbilder samt importskript för Kadupul.
 
-CI täcker Python 3.12, 3.13 och 3.14 på Linux och macOS, samt ett kontrollerat Compose-integrationslabb. Koden använder moderna typalias, typade förkontrollsresultat, keyword-only slotted-profiler och strukturerad asynkron rensning samtidigt som dessa körtidsversioner stöds. Se [Versionshantering och utgåvor](../../../docs/releasing.md) för SemVer-kompatibilitetskontraktet och GitHub-utgivningsprocessen. Utgåveemblemet beskriver publicerade artefakter, inte utcheckningen: den senaste publicerade taggen är för närvarande `v0.3.0`, medan den här utcheckningen använder paketversion `3.0.0`. Installera från utcheckningen för att använda de inventeringsfunktioner som dokumenteras här.
+CI täcker Python 3.12, 3.13 och 3.14 på Linux och macOS, samt ett kontrollerat Compose-integrationslabb. Koden använder moderna typalias, typade förkontrollsresultat, keyword-only slotted-profiler och strukturerad asynkron rensning samtidigt som dessa körtidsversioner stöds. Se [Versionshantering och utgåvor](../../../docs/releasing.md) för SemVer-kompatibilitetskontraktet och GitHub-utgivningsprocessen. Utgåveemblemet beskriver publicerade artefakter, inte utcheckningen: den senaste publicerade taggen är för närvarande `v0.3.0`, medan den här utcheckningen använder paketversion `3.x`. Installera från utcheckningen för att använda de inventeringsfunktioner som dokumenteras här.
 
 Börja med [installation](#install), därefter [profiler och historik](#inventory-profiles-preflight-and-local-history). För integrationsdetaljer, se [tjänstefingeravtryck](#fingerprints), [filjämförelser](#inventory-diff) och [Kadupul-export](#kadupul-export).
 
@@ -334,7 +334,7 @@ Scorecard mäter också historisk granskningsaktivitet, bidragardiversitet och u
 
 ## Lokalisering
 
-CLI-meddelanden och terminaltabeller för sammanfattning/diff stöder 45 språkvarianter (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) utan några extra körtidsberoenden. Valet följer `--lang`, därefter `LC_ALL`, `LC_MESSAGES` och `LANG`, med återgång till `en`. JSON-scheman, CSV-kolumner och exportskript förblir oförändrade över alla språkvarianter.
+CLI-meddelanden och terminaltabeller för sammanfattning/diff stöder 48 språkvarianter (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) utan några extra körtidsberoenden. Valet följer `--lang`, därefter `LC_ALL`, `LC_MESSAGES` och `LANG`, med återgång till `en`. JSON-scheman, CSV-kolumner och exportskript förblir oförändrade över alla språkvarianter.
 
 ```bash
 hostcensus --lang de version
