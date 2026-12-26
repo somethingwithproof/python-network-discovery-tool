@@ -52,7 +52,7 @@ gegleufde profiele met slegs-sleutelwoord-parameters en gestruktureerde async-sk
 looptydweergawes behoue bly. Sien [Weergawebeheer en vrystellings](../../../docs/releasing.md) vir die SemVer-
 versoenbaarheidskontrak en GitHub-vrystellingsproses. Die vrystellingskenteken beskryf
 gepubliseerde artefakte, nie die werkskopie nie: die jongste gepubliseerde merker is tans
-`v0.3.0`, terwyl hierdie werkskopie pakketweergawe `3.0.0` gebruik. Installeer vanaf die werkskopie
+`v0.3.0`, terwyl hierdie werkskopie pakketweergawe `3.x` gebruik. Installeer vanaf die werkskopie
 om die inventarisfunksies wat hier gedokumenteer word, te gebruik.
 
 Begin met [installasie](#install), dan [profiele en geskiedenis](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ dat elke bestuurs- of historiese-vrystelling-kontrole bevredig word nie. Sien
 
 ## Lokalisering
 
-CLI-boodskappe en terminaal-opsommings-/diff-tabelle ondersteun 45 lokale (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) met geen bykomende looptydafhanklikhede nie. Oplossing eerbiedig `--lang`, dan `LC_ALL`, `LC_MESSAGES` en `LANG`, en val terug na `en`. JSON-skemas, CSV-kolomme en uitvoerskripte bly onveranderd oor alle lokale heen.
+CLI-boodskappe en terminaal-opsommings-/diff-tabelle ondersteun 48 lokale (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) met geen bykomende looptydafhanklikhede nie. Oplossing eerbiedig `--lang`, dan `LC_ALL`, `LC_MESSAGES` en `LANG`, en val terug na `en`. JSON-skemas, CSV-kolomme en uitvoerskripte bly onveranderd oor alle lokale heen.
 
 ```bash
 hostcensus --lang de version

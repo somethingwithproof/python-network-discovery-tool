@@ -51,7 +51,7 @@ elawulwayo. Ikhodi isebenzisa ama-type alias esimanje, imiphumela yokuhlola kwan
 amaphrofaili ane-slot asebenzisa ama-keyword kuphela, nokuhlanza kwe-async okuhlelekile ngenkathi igcina lezo
 zinguqulo zokusebenza. Bona [Ukuhlelwa kwezinguqulo nokukhishwa](../../../docs/releasing.md) ukuze uthole isivumelwano sokuhambisana kwe-SemVer
 nenqubo yokukhishwa ku-GitHub. Ibheji yokukhishwa ichaza ama-artifact ashicilelwe, hhayi le khophi yekhodi (checkout): ithegi yakamuva eshicilelwe okwamanje ithi
-`v0.3.0`, kanti le khophi isebenzisa inguqulo yephakheji ethi `3.0.0`. Faka usuka kule khophi
+`v0.3.0`, kanti le khophi isebenzisa inguqulo yephakheji ethi `3.x`. Faka usuka kule khophi
 ukuze usebenzise izici zohlu ezibhalwe lapha.
 
 Qala ngokuthi [ukufaka](#install), bese ulandela ngokuthi [amaphrofaili nomlando](#inventory-profiles-preflight-and-local-history).
@@ -441,7 +441,7 @@ i-[SECURITY.md](../../../SECURITY.md) kanye [nomsuka wokukhishwa](../../../docs/
 
 ## Ukwenza ngokwasendaweni (izilimi)
 
-Imilayezo ye-CLI namathebula ezifinyezo/okuqhathanisa e-terminal asekela izilimi zezindawo ezingu-45 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) ngaphandle kwezincike zokusebenza ezengeziwe. Ukuxazulula kuhlonipha i-`--lang`, bese kuba yi-`LC_ALL`, `LC_MESSAGES`, ne-`LANG`, kubuyele ku-`en`. Ama-JSON schema, amakholomu e-CSV, nezikripthi zokuthumela kuhlala kungashintshile kuzo zonke izilimi.
+Imilayezo ye-CLI namathebula ezifinyezo/okuqhathanisa e-terminal asekela izilimi zezindawo ezingu-48 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) ngaphandle kwezincike zokusebenza ezengeziwe. Ukuxazulula kuhlonipha i-`--lang`, bese kuba yi-`LC_ALL`, `LC_MESSAGES`, ne-`LANG`, kubuyele ku-`en`. Ama-JSON schema, amakholomu e-CSV, nezikripthi zokuthumela kuhlala kungashintshile kuzo zonke izilimi.
 
 ```bash
 hostcensus --lang de version

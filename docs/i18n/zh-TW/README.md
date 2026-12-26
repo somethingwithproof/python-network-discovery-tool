@@ -35,7 +35,7 @@ hostcensus 是一款 Python 命令列工具，用於在您管理的網路上執�
 - **盤點歷史紀錄：**交易式 SQLite 快照會保留所有觀測結果；比對作業會持續顯示掃描器錯誤與未知狀態。
 - **互通的輸出格式：**終端機表格、JSON 與 CSV 報告、版本化檔案快照，以及 Kadupul 匯入指令碼。
 
-CI 涵蓋 Linux 與 macOS 上的 Python 3.12、3.13 與 3.14，外加一個受控的 Compose 整合測試環境。程式碼採用現代化的型別別名、強型別預檢結果、僅限關鍵字引數的 slotted 設定檔以及結構化非同步清理機制，同時維持對上述執行階段版本的相容性。如需了解 SemVer 相容性契約與 GitHub 發行流程，請參閱[版本控制與發行流程](../../../docs/releasing.md)。發行徽章顯示的是已發布的產出物，而非目前簽出版本：目前的最新發布標籤為 `v0.3.0`，而此簽出版本使用的套件版本為 `3.0.0`。請從此簽出版本安裝，以使用此處文件所記載的盤點功能。
+CI 涵蓋 Linux 與 macOS 上的 Python 3.12、3.13 與 3.14，外加一個受控的 Compose 整合測試環境。程式碼採用現代化的型別別名、強型別預檢結果、僅限關鍵字引數的 slotted 設定檔以及結構化非同步清理機制，同時維持對上述執行階段版本的相容性。如需了解 SemVer 相容性契約與 GitHub 發行流程，請參閱[版本控制與發行流程](../../../docs/releasing.md)。發行徽章顯示的是已發布的產出物，而非目前簽出版本：目前的最新發布標籤為 `v0.3.0`，而此簽出版本使用的套件版本為 `3.x`。請從此簽出版本安裝，以使用此處文件所記載的盤點功能。
 
 請先閱讀[安裝](#install)，接著參閱[設定檔與歷史紀錄](#inventory-profiles-preflight-and-local-history)。如需整合細節，請參閱[服務指紋辨識](#fingerprints)、[檔案比對](#inventory-diff)以及[匯出至 Kadupul](#kadupul-export)。
 
@@ -336,7 +336,7 @@ Scorecard 也會衡量歷史審閱活動、貢獻者多樣性與發行來源證�
 
 ## 在地化
 
-命令列訊息與終端機摘要/差異表格支援 45 種語系（`en`、`de`、`es`、`fr`、`it`、`pt-BR`、`nl`、`ru`、`uk`、`ja`、`ko`、`zh-CN`、`zh-TW`、`ar`、`hi`、`pl`、`tr`、`sv`、`vi`、`id`、`af-ZA`、`am-ET`、`ar-EG`、`ar-MA`、`fr-MA`、`fr-SN`、`ha-NG`、`ig-NG`、`mg-MG`、`rw-RW`、`so-SO`、`sw-KE`、`xh-ZA`、`yo-NG`、`zu-ZA`、`bn`、`fa`、`he`、`mr`、`ta`、`te`、`th`、`ur`、`ms`、`fil`），且無須額外的執行階段相依套件。語系解析依序優先採用 `--lang`、`LC_ALL`、`LC_MESSAGES` 與 `LANG`，最後退回至 `en`。JSON Schema、CSV 欄位與匯出指令碼在所有語系下皆維持不變。
+命令列訊息與終端機摘要/差異表格支援 48 種語系（`en`、`de`、`es`、`fr`、`it`、`pt-BR`、`nl`、`ru`、`uk`、`ja`、`ko`、`zh-CN`、`zh-TW`、`ar`、`hi`、`pl`、`tr`、`sv`、`vi`、`id`、`af-ZA`、`am-ET`、`ar-EG`、`ar-MA`、`fr-MA`、`fr-SN`、`ha-NG`、`ig-NG`、`mg-MG`、`rw-RW`、`so-SO`、`sw-KE`、`xh-ZA`、`yo-NG`、`zu-ZA`、`bn`、`fa`、`he`、`mr`、`ta`、`te`、`th`、`ur`、`ms`、`fil`、`bs`、`hr`、`sr`），且無須額外的執行階段相依套件。語系解析依序優先採用 `--lang`、`LC_ALL`、`LC_MESSAGES` 與 `LANG`，最後退回至 `en`。JSON Schema、CSV 欄位與匯出指令碼在所有語系下皆維持不變。
 
 ```bash
 hostcensus --lang de version

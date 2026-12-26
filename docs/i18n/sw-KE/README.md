@@ -52,7 +52,7 @@ wasifu wa neno-msingi pekee wenye nafasi maalum na usafishaji wa async uliopangw
 matoleo hayo ya utekelezaji. Tazama [Upangaji wa matoleo na utoaji](../../../docs/releasing.md) kwa mkataba wa uoanifu
 wa SemVer na mchakato wa toleo la GitHub. Beji ya toleo inaelezea
 vizalia vilivyochapishwa, si nakala ya sasa ya msimbo: lebo ya hivi karibuni iliyochapishwa kwa sasa ni
-`v0.3.0`, ilhali nakala hii ya msimbo inatumia toleo la kifurushi `3.0.0`. Sakinisha kutoka kwenye nakala hii ya msimbo
+`v0.3.0`, ilhali nakala hii ya msimbo inatumia toleo la kifurushi `3.x`. Sakinisha kutoka kwenye nakala hii ya msimbo
 ili kutumia vipengele vya orodha vilivyoandikwa hapa.
 
 Anza na [usakinishaji](#install), kisha [wasifu na historia](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ kwamba kila ukaguzi wa utawala au toleo la kihistoria umetimizwa. Tazama
 
 ## Ujanibishaji
 
-Ujumbe wa CLI na majedwali ya muhtasari/tofauti ya terminal hutumia lugha 45 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) bila vitegemezi vyovyote vya ziada vya wakati wa utekelezaji. Utatuzi huheshimu `--lang`, kisha `LC_ALL`, `LC_MESSAGES`, na `LANG`, ukirudi kwenye `en`. Miundo ya JSON, safuwima za CSV, na hati za uhamishaji hubaki bila kubadilika katika lugha zote.
+Ujumbe wa CLI na majedwali ya muhtasari/tofauti ya terminal hutumia lugha 48 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) bila vitegemezi vyovyote vya ziada vya wakati wa utekelezaji. Utatuzi huheshimu `--lang`, kisha `LC_ALL`, `LC_MESSAGES`, na `LANG`, ukirudi kwenye `en`. Miundo ya JSON, safuwima za CSV, na hati za uhamishaji hubaki bila kubadilika katika lugha zote.
 
 ```bash
 hostcensus --lang de version

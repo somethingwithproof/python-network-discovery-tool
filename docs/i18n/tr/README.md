@@ -52,7 +52,7 @@ tiplendirilmiş ön kontrol sonuçları, yalnızca anahtar sözcük argümanlı 
 yapılandırılmış async temizleme kullanır. SemVer uyumluluk sözleşmesi ve GitHub sürüm süreci için
 [Sürümleme ve yayınlar](../../../docs/releasing.md) belgesine bakın. Sürüm rozeti mevcut çalışma kopyasını değil
 yayımlanan yapıları açıklar: şu anda en son yayımlanan etiket `v0.3.0` iken bu çalışma kopyası
-`3.0.0` paket sürümünü kullanır. Burada belgelenen envanter özelliklerini kullanmak için çalışma
+`3.x` paket sürümünü kullanır. Burada belgelenen envanter özelliklerini kullanmak için çalışma
 kopyasından kurulum yapın.
 
 [Kurulum](#install) ile başlayın, ardından [profiller ve geçmiş](#inventory-profiles-preflight-and-local-history) bölümüne geçin.
@@ -444,7 +444,7 @@ geçmiş sürüm kontrolünün karşılandığı iddiası değildir. Bkz.
 
 ## Yerelleştirme
 
-CLI iletileri ve terminal özet/diff tabloları, sıfır ek çalışma zamanı bağımlılığıyla 45 yerel ayarı (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) destekler. Çözümleme sırasıyla `--lang`, ardından `LC_ALL`, `LC_MESSAGES` ve `LANG` değerlerini dikkate alır ve `en` ayarına geri döner. JSON şemaları, CSV sütunları ve dışa aktarma betikleri tüm yerel ayarlarda değişmeden kalır.
+CLI iletileri ve terminal özet/diff tabloları, sıfır ek çalışma zamanı bağımlılığıyla 48 yerel ayarı (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) destekler. Çözümleme sırasıyla `--lang`, ardından `LC_ALL`, `LC_MESSAGES` ve `LANG` değerlerini dikkate alır ve `en` ayarına geri döner. JSON şemaları, CSV sütunları ve dışa aktarma betikleri tüm yerel ayarlarda değişmeden kalır.
 
 ```bash
 hostcensus --lang de version

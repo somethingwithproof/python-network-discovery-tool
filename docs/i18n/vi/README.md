@@ -35,7 +35,7 @@ Một báo cáo cổng đơn lẻ không cho biết lần quan sát tiếp theo 
 - **Lịch sử kiểm kê:** Các bản chụp SQLite theo giao dịch lưu giữ toàn bộ quan sát; kết quả so sánh vẫn hiển thị rõ lỗi của trình quét và các trạng thái không xác định.
 - **Đầu ra tương thích đa hệ thống:** Báo cáo trên terminal, JSON và CSV, bản chụp tệp có phiên bản và tập lệnh nhập cho Kadupul.
 
-CI bao phủ Python 3.12, 3.13 và 3.14 trên Linux và macOS, cùng với một môi trường tích hợp Compose được kiểm soát. Mã nguồn sử dụng các type alias hiện đại, kết quả preflight định kiểu rõ ràng, các hồ sơ dạng slot chỉ nhận tham số từ khóa và dọn dẹp bất đồng bộ có cấu trúc trong khi vẫn duy trì tương thích với các phiên bản runtime đó. Xem [Phiên bản và phát hành](../../../docs/releasing.md) để biết cam kết tương thích SemVer và quy trình phát hành trên GitHub. Huy hiệu phát hành mô tả các bản dựng đã công bố, không phải mã nguồn hiện tại trong checkout: thẻ phát hành mới nhất hiện là `v0.3.0`, trong khi bản checkout này dùng phiên bản gói `3.0.0`. Hãy cài đặt trực tiếp từ bản checkout để sử dụng các tính năng kiểm kê được tài liệu hóa tại đây.
+CI bao phủ Python 3.12, 3.13 và 3.14 trên Linux và macOS, cùng với một môi trường tích hợp Compose được kiểm soát. Mã nguồn sử dụng các type alias hiện đại, kết quả preflight định kiểu rõ ràng, các hồ sơ dạng slot chỉ nhận tham số từ khóa và dọn dẹp bất đồng bộ có cấu trúc trong khi vẫn duy trì tương thích với các phiên bản runtime đó. Xem [Phiên bản và phát hành](../../../docs/releasing.md) để biết cam kết tương thích SemVer và quy trình phát hành trên GitHub. Huy hiệu phát hành mô tả các bản dựng đã công bố, không phải mã nguồn hiện tại trong checkout: thẻ phát hành mới nhất hiện là `v0.3.0`, trong khi bản checkout này dùng phiên bản gói `3.x`. Hãy cài đặt trực tiếp từ bản checkout để sử dụng các tính năng kiểm kê được tài liệu hóa tại đây.
 
 Bắt đầu với [cài đặt](#install), sau đó xem [hồ sơ và lịch sử](#inventory-profiles-preflight-and-local-history). Để biết chi tiết tích hợp, xem [dấu vân tay dịch vụ](#fingerprints), [so sánh tệp](#inventory-diff) và [xuất sang Kadupul](#kadupul-export).
 
@@ -336,7 +336,7 @@ Scorecard cũng đo lường lịch sử hoạt động rà soát, sự đa dạ
 
 ## Bản địa hóa
 
-Thông báo CLI và các bảng tóm tắt/so sánh trên terminal hỗ trợ 45 ngôn ngữ (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) mà không cần thêm bất kỳ gói phụ thuộc runtime nào. Thứ tự phân giải ưu tiên `--lang`, tiếp đến là `LC_ALL`, `LC_MESSAGES` và `LANG`, cuối cùng lùi về `en`. Các lược đồ JSON, cột CSV và tập lệnh xuất không thay đổi trên tất cả các ngôn ngữ.
+Thông báo CLI và các bảng tóm tắt/so sánh trên terminal hỗ trợ 48 ngôn ngữ (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) mà không cần thêm bất kỳ gói phụ thuộc runtime nào. Thứ tự phân giải ưu tiên `--lang`, tiếp đến là `LC_ALL`, `LC_MESSAGES` và `LANG`, cuối cùng lùi về `en`. Các lược đồ JSON, cột CSV và tập lệnh xuất không thay đổi trên tất cả các ngôn ngữ.
 
 ```bash
 hostcensus --lang de version

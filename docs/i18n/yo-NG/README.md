@@ -52,7 +52,7 @@ tí a ń ṣàkóso. Kóòdù náà ń lo àwọn orúkọ-ìrú òde-òní, àw
 ẹ̀dà àṣẹ-ìṣiṣẹ́ wọ̀nyẹn mọ́. Wo [Ìṣàkóso ẹ̀dà àti àwọn ìtújáde](../../../docs/releasing.md) fún àdéhùn ìbámu SemVer
 àti ìlànà ìtújáde GitHub. Àmì ìtújáde ń ṣàpèjúwe
 àwọn ohun-ìtújáde tí a tẹ̀ jáde, kì í ṣe ẹ̀dà ibi-iṣẹ́ yìí: àmì ìtújáde tí ó ṣẹ̀ṣẹ̀ jáde lọ́wọ́lọ́wọ́ jẹ́
-`v0.3.0`, nígbà tí ẹ̀dà ibi-iṣẹ́ yìí ń lo ẹ̀dà páákì `3.0.0`. Fi sórí ẹ̀rọ láti inú ẹ̀dà ibi-iṣẹ́ yìí
+`v0.3.0`, nígbà tí ẹ̀dà ibi-iṣẹ́ yìí ń lo ẹ̀dà páákì `3.x`. Fi sórí ẹ̀rọ láti inú ẹ̀dà ibi-iṣẹ́ yìí
 láti lo àwọn ẹ̀yà àkọsílẹ̀ iṣẹ́ tí a ṣàlàyé níbí.
 
 Bẹ̀rẹ̀ pẹ̀lú [ìfisórí ẹ̀rọ](#install), lẹ́yìn náà [àwọn profáìlì àti ìtàn](#inventory-profiles-preflight-and-local-history).
@@ -443,7 +443,7 @@ pé gbogbo àyẹ̀wò ìṣàkóso tàbí ìtújáde ìtàn ti pé. Wo
 
 ## Ìyípadà sí èdè ìbílẹ̀
 
-Àwọn ìfiránṣẹ́ CLI àti àwọn tábìlì àkópọ̀/ìyàtọ̀ lórí terminal ń ṣe àtìlẹ́yìn fún àwọn èdè ìbílẹ̀ 45 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) láìsí ìgbẹ́kẹ̀lé àṣẹ-ìṣiṣẹ́ àfikún kankan. Ìpinnu èdè ń bọ̀wọ̀ fún `--lang`, lẹ́yìn náà `LC_ALL`, `LC_MESSAGES`, àti `LANG`, tí ó ń padà sí `en`. Àwọn JSON schema, àwọn ọ̀wọ́n CSV, àti àwọn ìwé-àṣẹ ìkójáde kò yí padà ní gbogbo àwọn èdè ìbílẹ̀.
+Àwọn ìfiránṣẹ́ CLI àti àwọn tábìlì àkópọ̀/ìyàtọ̀ lórí terminal ń ṣe àtìlẹ́yìn fún àwọn èdè ìbílẹ̀ 48 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) láìsí ìgbẹ́kẹ̀lé àṣẹ-ìṣiṣẹ́ àfikún kankan. Ìpinnu èdè ń bọ̀wọ̀ fún `--lang`, lẹ́yìn náà `LC_ALL`, `LC_MESSAGES`, àti `LANG`, tí ó ń padà sí `en`. Àwọn JSON schema, àwọn ọ̀wọ́n CSV, àti àwọn ìwé-àṣẹ ìkójáde kò yí padà ní gbogbo àwọn èdè ìbílẹ̀.
 
 ```bash
 hostcensus --lang de version

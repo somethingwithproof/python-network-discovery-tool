@@ -52,7 +52,7 @@ profil berslot khusus kata kunci (keyword-only), dan pembersihan async terstrukt
 runtime tersebut. Lihat [Pembuatan versi dan rilis](../../../docs/releasing.md) untuk kontrak kompatibilitas SemVer
 dan proses rilis GitHub. Lencana rilis menggambarkan
 artefak yang dipublikasikan, bukan checkout ini: tag terbaru yang dipublikasikan saat ini adalah
-`v0.3.0`, sedangkan checkout ini menggunakan versi paket `3.0.0`. Instal dari checkout ini
+`v0.3.0`, sedangkan checkout ini menggunakan versi paket `3.x`. Instal dari checkout ini
 untuk menggunakan fitur inventaris yang didokumentasikan di sini.
 
 Mulai dengan [instalasi](#install), lalu [profil dan riwayat](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ bahwa setiap pemeriksaan tata kelola atau rilis historis telah terpenuhi. Lihat
 
 ## Lokalisasi
 
-Pesan CLI dan tabel ringkasan/diff terminal mendukung 45 lokal (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) tanpa dependensi runtime tambahan. Resolusi memprioritaskan `--lang`, lalu `LC_ALL`, `LC_MESSAGES`, dan `LANG`, dengan fallback ke `en`. Skema JSON, kolom CSV, dan skrip ekspor tetap tidak berubah di semua lokal.
+Pesan CLI dan tabel ringkasan/diff terminal mendukung 48 lokal (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) tanpa dependensi runtime tambahan. Resolusi memprioritaskan `--lang`, lalu `LC_ALL`, `LC_MESSAGES`, dan `LANG`, dengan fallback ke `en`. Skema JSON, kolom CSV, dan skrip ekspor tetap tidak berubah di semua lokal.
 
 ```bash
 hostcensus --lang de version

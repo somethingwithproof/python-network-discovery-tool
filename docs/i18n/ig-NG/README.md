@@ -52,7 +52,7 @@ profaịlụ nwere oghere nke naanị mkpụrụokwu igodo na nhicha async a haz
 ụdị oge ọrụ ndị ahụ. Hụ [Ntụnye ụdị na ntọhapụ](../../../docs/releasing.md) maka nkwekọrịta ndakọrịta
 SemVer na usoro ntọhapụ GitHub. Akara ntọhapụ na-akọwa
 ihe ndị e bipụtara, ọ bụghị checkout a: mkpado kachasị ọhụrụ e bipụtara ugbu a bụ
-`v0.3.0`, ebe checkout a na-eji ụdị ngwugwu `3.0.0`. Wụnye site na checkout a
+`v0.3.0`, ebe checkout a na-eji ụdị ngwugwu `3.x`. Wụnye site na checkout a
 ka i wee jiri atụmatụ ndepụta a kọwara ebe a.
 
 Malite na [nwụnye](#install), mesịa [profaịlụ na akụkọ ihe mere eme](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ na nlele ọchịchị ma ọ bụ ntọhapụ akụkọ ihe mere eme ọ bụla
 
 ## Ntụgharị asụsụ mpaghara
 
-Ozi CLI na tebụl nchịkọta/ntụnyere terminal na-akwado asụsụ mpaghara 45 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) n'enweghị ndabere oge ọrụ ọzọ ọ bụla. Mkpebi na-asọpụrụ `--lang`, mesịa `LC_ALL`, `LC_MESSAGES`, na `LANG`, na-alaghachi na `en`. JSON schema, kọlụm CSV, na skripti mbupụ anaghị agbanwe n'asụsụ mpaghara niile.
+Ozi CLI na tebụl nchịkọta/ntụnyere terminal na-akwado asụsụ mpaghara 48 (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) n'enweghị ndabere oge ọrụ ọzọ ọ bụla. Mkpebi na-asọpụrụ `--lang`, mesịa `LC_ALL`, `LC_MESSAGES`, na `LANG`, na-alaghachi na `en`. JSON schema, kọlụm CSV, na skripti mbupụ anaghị agbanwe n'asụsụ mpaghara niile.
 
 ```bash
 hostcensus --lang de version

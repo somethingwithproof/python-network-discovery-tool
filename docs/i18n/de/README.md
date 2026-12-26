@@ -52,7 +52,7 @@ keyword-only Slotted-Profile und strukturiertes asynchrones Cleanup unter Beibeh
 Laufzeitversionen. Siehe [Versionierung und Releases](../../../docs/releasing.md) für den SemVer-Kompatibilitätsvertrag
 und den GitHub-Release-Prozess. Das Release-Badge beschreibt
 veröffentlichte Artefakte, nicht den aktuellen Checkout: Das neueste veröffentlichte Tag ist derzeit
-`v0.3.0`, während dieser Checkout die Paketversion `3.0.0` verwendet. Installieren Sie aus dem Checkout,
+`v0.3.0`, während dieser Checkout die Paketversion `3.x` verwendet. Installieren Sie aus dem Checkout,
 um die hier dokumentierten Inventarisierungsfunktionen zu nutzen.
 
 Beginnen Sie mit der [Installation](#install) und anschließend mit [Profilen und Verlauf](#inventory-profiles-preflight-and-local-history).
@@ -444,7 +444,7 @@ dass jede Governance- oder historische Release-Prüfung erfüllt ist. Siehe
 
 ## Lokalisierung
 
-CLI-Meldungen sowie Terminal-Zusammenfassungs- und Diff-Tabellen unterstützen 45 Locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) ohne zusätzliche Laufzeitabhängigkeiten. Die Auflösung berücksichtigt `--lang`, dann `LC_ALL`, `LC_MESSAGES` und `LANG`, mit Fallback auf `en`. JSON-Schemas, CSV-Spalten und Exportskripte bleiben über alle Locales hinweg unverändert.
+CLI-Meldungen sowie Terminal-Zusammenfassungs- und Diff-Tabellen unterstützen 48 Locales (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) ohne zusätzliche Laufzeitabhängigkeiten. Die Auflösung berücksichtigt `--lang`, dann `LC_ALL`, `LC_MESSAGES` und `LANG`, mit Fallback auf `en`. JSON-Schemas, CSV-Spalten und Exportskripte bleiben über alle Locales hinweg unverändert.
 
 ```bash
 hostcensus --lang de version

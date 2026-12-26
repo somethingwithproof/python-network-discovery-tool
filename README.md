@@ -52,7 +52,7 @@ keyword-only slotted profiles and structured async cleanup while retaining those
 runtime versions. See [Versioning and releases](docs/releasing.md) for the SemVer
 compatibility contract and GitHub release process. The release badge describes
 published artifacts, not the checkout: the latest published tag is currently
-`v0.3.0`, while this checkout uses package version `3.0.0`. Install from the checkout
+`v0.3.0`, while this checkout uses package version `3.x`. Install from the checkout
 to use the inventory features documented here.
 
 Start with [installation](#install), then [profiles and history](#inventory-profiles-preflight-and-local-history).

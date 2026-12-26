@@ -35,7 +35,7 @@ hostcensus 是一个 Python 命令行工具，用于对你所管理的网络执�
 - **资产历史记录：** 事务性 SQLite 快照会保留所有观测结果；对比功能会明确保留扫描器故障和未知状态。
 - **可互操作的输出：** 支持终端表格、JSON 和 CSV 报告、带版本的文件快照以及 Kadupul 导入脚本。
 
-CI 在 Linux 和 macOS 上覆盖了 Python 3.12、3.13 和 3.14，并包含一个受控的 Compose 集成测试环境。代码在保持兼容这些运行时版本的同时，采用了现代类型别名、强类型预检结果、仅限关键字参数且使用 slots 的配置类，以及结构化异步清理机制。有关 SemVer 兼容性契约和 GitHub 发布流程，请参阅[版本控制与发布](../../../docs/releasing.md)。发布徽章展示的是已发布的构建产物，而非当前检出代码：目前最新发布标签为 `v0.3.0`，而当前检出代码使用的包版本为 `3.0.0`。请直接从当前检出目录安装，以使用本文档介绍的资产盘点功能。
+CI 在 Linux 和 macOS 上覆盖了 Python 3.12、3.13 和 3.14，并包含一个受控的 Compose 集成测试环境。代码在保持兼容这些运行时版本的同时，采用了现代类型别名、强类型预检结果、仅限关键字参数且使用 slots 的配置类，以及结构化异步清理机制。有关 SemVer 兼容性契约和 GitHub 发布流程，请参阅[版本控制与发布](../../../docs/releasing.md)。发布徽章展示的是已发布的构建产物，而非当前检出代码：目前最新发布标签为 `v0.3.0`，而当前检出代码使用的包版本为 `3.x`。请直接从当前检出目录安装，以使用本文档介绍的资产盘点功能。
 
 请先阅读[安装](#install)，然后查看[配置方案与历史记录](#inventory-profiles-preflight-and-local-history)。如需了解集成细节，请参阅[服务指纹识别](#fingerprints)、[文件差异对比](#inventory-diff)和[Kadupul 导出](#kadupul-export)。
 
@@ -336,7 +336,7 @@ Scorecard 还会评估历史评审活动、贡献者多样性以及发布溯源�
 
 ## 本地化支持
 
-CLI 消息及终端摘要/差异对比表格支持 45 种语言区域（`en`、`de`、`es`、`fr`、`it`、`pt-BR`、`nl`、`ru`、`uk`、`ja`、`ko`、`zh-CN`、`zh-TW`、`ar`、`hi`、`pl`、`tr`、`sv`、`vi`、`id`、`af-ZA`、`am-ET`、`ar-EG`、`ar-MA`、`fr-MA`、`fr-SN`、`ha-NG`、`ig-NG`、`mg-MG`、`rw-RW`、`so-SO`、`sw-KE`、`xh-ZA`、`yo-NG`、`zu-ZA`、`bn`、`fa`、`he`、`mr`、`ta`、`te`、`th`、`ur`、`ms`、`fil`），且无需任何额外运行时依赖。语言解析优先级依次为 `--lang`、`LC_ALL`、`LC_MESSAGES` 和 `LANG`，若均未匹配则回退为 `en`。在所有语言区域下，JSON Schema、CSV 列名以及导出的脚本均保持不变。
+CLI 消息及终端摘要/差异对比表格支持 48 种语言区域（`en`、`de`、`es`、`fr`、`it`、`pt-BR`、`nl`、`ru`、`uk`、`ja`、`ko`、`zh-CN`、`zh-TW`、`ar`、`hi`、`pl`、`tr`、`sv`、`vi`、`id`、`af-ZA`、`am-ET`、`ar-EG`、`ar-MA`、`fr-MA`、`fr-SN`、`ha-NG`、`ig-NG`、`mg-MG`、`rw-RW`、`so-SO`、`sw-KE`、`xh-ZA`、`yo-NG`、`zu-ZA`、`bn`、`fa`、`he`、`mr`、`ta`、`te`、`th`、`ur`、`ms`、`fil`、`bs`、`hr`、`sr`），且无需任何额外运行时依赖。语言解析优先级依次为 `--lang`、`LC_ALL`、`LC_MESSAGES` 和 `LANG`，若均未匹配则回退为 `en`。在所有语言区域下，JSON Schema、CSV 列名以及导出的脚本均保持不变。
 
 ```bash
 hostcensus --lang de version

@@ -35,7 +35,7 @@ Laporan port sekali sahaja tidak menjelaskan sama ada pemerhatian seterusnya tel
 - **Sejarah inventori:** petikan SQLite bertransaksi mengekalkan semua pemerhatian; perbandingan memastikan kegagalan pengimbas dan keadaan tidak diketahui kekal kelihatan.
 - **Output saling kendali:** laporan terminal, JSON dan CSV, petikan fail berversi, dan skrip import Kadupul.
 
-CI merangkumi Python 3.12, 3.13 dan 3.14 pada Linux dan macOS, serta makmal integrasi Compose yang terkawal. Kod ini menggunakan alias jenis moden, keputusan prapenerbangan berjenis, profil berslot kata kunci sahaja dan pembersihan async berstruktur sambil mengekalkan versi masa jalan tersebut. Lihat [Pemversian dan keluaran](../../../docs/releasing.md) untuk kontrak keserasian SemVer dan proses keluaran GitHub. Lencana keluaran menerangkan artifak yang diterbitkan, bukan salinan checkout: tag terkini yang diterbitkan pada masa ini ialah `v0.3.0`, manakala checkout ini menggunakan versi pakej `3.0.0`. Pasang daripada checkout untuk menggunakan ciri inventori yang didokumenkan di sini.
+CI merangkumi Python 3.12, 3.13 dan 3.14 pada Linux dan macOS, serta makmal integrasi Compose yang terkawal. Kod ini menggunakan alias jenis moden, keputusan prapenerbangan berjenis, profil berslot kata kunci sahaja dan pembersihan async berstruktur sambil mengekalkan versi masa jalan tersebut. Lihat [Pemversian dan keluaran](../../../docs/releasing.md) untuk kontrak keserasian SemVer dan proses keluaran GitHub. Lencana keluaran menerangkan artifak yang diterbitkan, bukan salinan checkout: tag terkini yang diterbitkan pada masa ini ialah `v0.3.0`, manakala checkout ini menggunakan versi pakej `3.x`. Pasang daripada checkout untuk menggunakan ciri inventori yang didokumenkan di sini.
 
 Mulakan dengan [pemasangan](#install), kemudian [profil dan sejarah](#inventory-profiles-preflight-and-local-history). Untuk butiran integrasi, lihat [cap jari perkhidmatan](#fingerprints), [perbandingan fail](#inventory-diff), dan [eksport Kadupul](#kadupul-export).
 
@@ -334,7 +334,7 @@ Scorecard turut mengukur aktiviti semakan sejarah, kepelbagaian penyumbang, dan 
 
 ## Penyetempatan
 
-Mesej CLI dan jadual ringkasan/perbezaan terminal menyokong 45 lokal (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`) tanpa kebergantungan masa jalan tambahan. Peleraian menghormati `--lang`, kemudian `LC_ALL`, `LC_MESSAGES`, dan `LANG`, dengan sandaran kepada `en`. Skema JSON, lajur CSV, dan skrip eksport kekal tidak berubah merentas semua lokal.
+Mesej CLI dan jadual ringkasan/perbezaan terminal menyokong 48 lokal (`en`, `de`, `es`, `fr`, `it`, `pt-BR`, `nl`, `ru`, `uk`, `ja`, `ko`, `zh-CN`, `zh-TW`, `ar`, `hi`, `pl`, `tr`, `sv`, `vi`, `id`, `af-ZA`, `am-ET`, `ar-EG`, `ar-MA`, `fr-MA`, `fr-SN`, `ha-NG`, `ig-NG`, `mg-MG`, `rw-RW`, `so-SO`, `sw-KE`, `xh-ZA`, `yo-NG`, `zu-ZA`, `bn`, `fa`, `he`, `mr`, `ta`, `te`, `th`, `ur`, `ms`, `fil`, `bs`, `hr`, `sr`) tanpa kebergantungan masa jalan tambahan. Peleraian menghormati `--lang`, kemudian `LC_ALL`, `LC_MESSAGES`, dan `LANG`, dengan sandaran kepada `en`. Skema JSON, lajur CSV, dan skrip eksport kekal tidak berubah merentas semua lokal.
 
 ```bash
 hostcensus --lang de version
