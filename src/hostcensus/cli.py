@@ -588,6 +588,11 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
     overrides.update(services=options.services, ports=options.ports, exclusions=options.exclude)
     try:
         settings = resolve_profile(options.network, options.config, options.profile, overrides)
+        if streams(options) and (options.history or options.save_snapshot):
+            raise ValueError(
+                "--format jsonl cannot be combined with --history or --save-snapshot; "
+                "`hostcensus diff` reads the jsonl file directly"
+            )
         services = select_services(
             load_services(options.config) if options.config else DEFAULT_SERVICES,
             settings.get("services", options.services),

@@ -99,11 +99,6 @@ def check_plan(
             f"--max-hosts above {MAX_HOSTS} needs --format jsonl, which does not hold "
             "every result in memory"
         )
-    if stream and (history is not None or len(destinations) > 1):
-        raise ValueError(
-            "--format jsonl cannot be combined with --history or --save-snapshot; "
-            "`hostcensus diff` reads the jsonl file directly"
-        )
     host_count = len(TargetSet.parse(network, max_hosts, exclusions))
     check_probe_count(host_count, len(specs), MAX_STREAM_PROBES if stream else MAX_PROBES)
     if any(

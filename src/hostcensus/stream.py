@@ -120,13 +120,15 @@ def _check_counts(devices: list[dict[str, Any]], summary: dict[str, Any]) -> Non
 
 
 def _records(lines: list[str], *, truncated: bool) -> Iterator[dict[str, Any]]:
+    summarised = False
     for number, line in enumerate(lines, 1):
         try:
             record = json.loads(line)
         except json.JSONDecodeError as e:
-            if truncated and number == len(lines):
+            if truncated and number == len(lines) and not summarised:
                 return
             raise ValueError(f"line {number}: {e}") from e
         if not isinstance(record, dict):
             raise ValueError(f"line {number}: not an object")
+        summarised = record.get("type") == "summary"
         yield record
