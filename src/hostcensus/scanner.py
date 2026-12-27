@@ -27,8 +27,8 @@ import re
 import shutil
 import socket
 import threading
-from collections.abc import Callable, Iterable
-from dataclasses import replace
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from defusedxml.ElementTree import ParseError, fromstring
@@ -37,13 +37,20 @@ from rich.progress import Progress, TaskID
 from hostcensus.config import DEFAULT_SERVICES
 from hostcensus.models import LEGACY_FLAGS, Device, Service, ServiceSpec
 from hostcensus.probes import PROBES, ProbeContext, ProbeResult, SnmpCredentials, clean
+from hostcensus.targets import (
+    MAX_HOSTS,
+    MAX_STREAM_HOSTS,
+    Network,
+    TargetSet,
+    canonical_network,
+    expand_targets,
+    validate_target,
+)
 
 logger = logging.getLogger(__name__)
 
 Backend = Literal["asyncio", "nmap"]
 
-# Largest network accepted in one run. A /8 would otherwise queue 16M scan tasks.
-MAX_HOSTS = 65536
 # Per-host cap inside nmap so one unresponsive host cannot hang a sweep.
 NMAP_HOST_TIMEOUT = "30s"
 # One nmap process for a full prefix. The subprocess deadline grows by this
@@ -63,11 +70,12 @@ MAX_CONCURRENCY = 4096
 # Hosts x services in one run, so --ports and the config cannot multiply a
 # /16 into millions of probes.
 MAX_PROBES = 524288
+# The same limit for a streamed scan, which holds no results: a /8 on 16 ports.
+MAX_STREAM_PROBES = 2**28
 # A probe may connect twice (HTTPS retry) and read once; this is its hard
 # ceiling in units of that probe's own timeout.
 PROBE_BUDGET = 4
 HOSTNAME_TIMEOUT = 2.0
-SCOPE_ERROR = "IPv6 scope identifiers are not supported"
 HOST_DOWN = "Host is down"
 # Port states that prove something on the host answered.
 ANSWERED = frozenset({"open", "closed"})
@@ -75,8 +83,6 @@ ANSWERED = frozenset({"open", "closed"})
 FD_HEADROOM = 64
 
 
-# Applied with fullmatch: "$" with match() also accepts a trailing newline.
-_HOSTNAME_LABEL = re.compile(r"(?!-)[A-Za-z0-9-]{1,63}(?<!-)")
 # Reverse DNS names in the wild also use underscores.
 _PTR_NAME = re.compile(r"\w(?:[\w.-]{0,251}\w)?", re.ASCII)
 # Concurrent forward and reverse lookups; each occupies a resolver thread.
@@ -85,121 +91,6 @@ DNS_CONCURRENCY = 16
 
 class BackendUnavailableError(RuntimeError):
     """The requested backend cannot run on this machine."""
-
-
-def validate_target(target: str) -> str:
-    """Return target if it is an IP address or a DNS name, else raise ValueError.
-
-    The nmap backend passes the value to the nmap command line, so anything
-    that could be read as an option (leading "-") or contains whitespace is
-    rejected for every backend.
-    """
-    if "%" in target:
-        raise ValueError(SCOPE_ERROR)
-    try:
-        return str(ipaddress.ip_address(target))
-    except ValueError:
-        pass
-
-    labels = target.split(".")
-    # A purely numeric last label means a malformed IPv4 address, not a hostname.
-    if (
-        len(target) > 253
-        or not all(_HOSTNAME_LABEL.fullmatch(label) for label in labels)
-        or labels[-1].isdigit()
-    ):
-        raise ValueError(f"Invalid target: {target!r}")
-    return target
-
-
-type Address = ipaddress.IPv4Address | ipaddress.IPv6Address
-type Network = ipaddress.IPv4Network | ipaddress.IPv6Network
-
-_MAPPED = ipaddress.IPv6Network("::ffff:0:0/96")
-# RFC 6052 well-known prefix: a NAT64 gateway forwards these to the embedded IPv4.
-_NAT64 = ipaddress.IPv6Network("64:ff9b::/96")
-
-
-def canonical_network(value: str) -> Network:
-    """Parse a prefix, rewriting IPv4-mapped IPv6 as the IPv4 range it denotes.
-
-    The socket layer sends ::ffff:a.b.c.d to a.b.c.d over IPv4, so both
-    spellings must expand, exclude and compare as one host.
-    """
-    network = ipaddress.ip_network(value, strict=False)
-    if isinstance(network, ipaddress.IPv6Network) and network.subnet_of(_MAPPED):
-        mapped = int(network.network_address) & 0xFFFFFFFF
-        return ipaddress.IPv4Network((mapped, network.prefixlen - 96))
-    return network
-
-
-def _canonical(target: str) -> str:
-    """An IP target in canonical form, IPv4-mapped IPv6 as IPv4; names unchanged."""
-    try:
-        return str(canonical_network(target).network_address)
-    except ValueError:
-        return target
-
-
-def _aliases(address: Address) -> list[Address]:
-    """Every spelling that reaches this host: itself, its IPv4-mapped form, or the
-    IPv4 address a 6to4 or NAT64 address embeds."""
-    if isinstance(address, ipaddress.IPv4Address):
-        return [address, ipaddress.IPv6Address(int(_MAPPED.network_address) | int(address))]
-    if address in _NAT64:
-        return [address, ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)]
-    return [address] if address.sixtofour is None else [address, address.sixtofour]
-
-
-def _excluded(address: Address, blocked: list[Network]) -> bool:
-    return any(alias in net for alias in _aliases(address) for net in blocked)
-
-
-def stored_target(value: object) -> str:
-    """A target read back from a snapshot, report or history database.
-
-    It must already be in validate_target's canonical form, so a file cannot
-    carry control characters, markup or option-like text into output.
-    """
-    if not isinstance(value, str) or validate_target(value) != value:
-        raise ValueError(f"invalid stored address {clean(str(value), 64)!r}")
-    return value
-
-
-def expand_targets(
-    network: str, max_hosts: int = MAX_HOSTS, exclusions: Iterable[str] = ()
-) -> list[str]:
-    """Bound expansion before filtering; exclusions never justify expanding a huge range."""
-    try:
-        if type(max_hosts) is not int or not 1 <= max_hosts <= MAX_HOSTS:
-            raise ValueError(f"host limit must be from 1 to {MAX_HOSTS}")
-        if "%" in network:
-            raise ValueError(SCOPE_ERROR)
-        if "/" in network:
-            net = canonical_network(network)
-            if net.num_addresses > max_hosts:
-                raise ValueError(
-                    f"Network too large: {net.num_addresses} addresses (max {max_hosts})"
-                )
-            targets = [str(ip) for ip in net.hosts()]
-        else:
-            targets = [_canonical(validate_target(network))]
-        blocked = []
-        for value in exclusions:
-            if "%" in value:
-                raise ValueError(SCOPE_ERROR)
-            blocked.append(canonical_network(value))
-        if blocked:
-            try:
-                addresses = [ipaddress.ip_address(target) for target in targets]
-            except ValueError as exc:
-                raise ValueError("IP exclusions require an IP or CIDR target") from exc
-            targets = [str(ip) for ip in addresses if not _excluded(ip, blocked)]
-        if not targets:
-            raise ValueError("No targets remain after exclusions")
-        return targets
-    except ValueError as e:
-        raise ValueError(f"Invalid network format: {e}") from e
 
 
 def _nmap_executable() -> str:
@@ -307,24 +198,28 @@ def nmap_deadline(host_count: int) -> int:
     return NMAP_TIMEOUT * batches
 
 
-async def nmap_sweep(targets: list[str], network: str) -> set[str]:
+async def nmap_sweep(
+    targets: Sequence[str], network: str, *, prefix: Network | None = None
+) -> set[str]:
     """Return the targets that answer an nmap ping sweep.
 
     Without root, nmap substitutes TCP connects to ports 80 and 443 for ICMP.
     A full prefix is one process. Exclusions and partial lists stay in batches
-    of NMAP_BATCH, each with a fixed NMAP_TIMEOUT deadline.
+    of NMAP_BATCH, each with a fixed NMAP_TIMEOUT deadline. ``prefix`` says the
+    targets are the usable hosts of that prefix, one block of a larger network.
     """
     executable = _nmap_executable()
     ipv6 = all(":" in target for target in targets)
     batches: list[tuple[list[str], float]]
-    if "/" in network and targets == expand_targets(network):
+    if prefix is None and "/" in network and list(targets) == expand_targets(network):
+        prefix = canonical_network(network)
+    if prefix is not None:
         # Canonical CIDR: nmap reads netmask forms such as /255.255.255.0 as
         # hostnames and scans nothing, and an IPv4-mapped prefix is swept as IPv4.
-        prefix = str(canonical_network(network))
-        batches = [([prefix], nmap_deadline(len(targets)))]
+        batches = [([str(prefix)], nmap_deadline(len(targets)))]
     else:
         batches = [
-            (targets[index : index + NMAP_BATCH], NMAP_TIMEOUT)
+            (list(targets[index : index + NMAP_BATCH]), NMAP_TIMEOUT)
             for index in range(0, len(targets), NMAP_BATCH)
         ]
     up: list[str] = []
@@ -445,13 +340,13 @@ async def resolve_address(target: str, lookups: asyncio.Semaphore | None = None)
     return str(infos[0][4][0]), target
 
 
-def _hostname(targets: list[str]) -> str | None:
-    """The target when it is a single DNS name; expand_targets allows no others."""
-    try:
-        ipaddress.ip_address(targets[0])
-    except ValueError:
-        return targets[0]
-    return None
+def check_probe_count(hosts: int, services: int, limit: int) -> None:
+    """Refuse a scan whose hosts times services exceed the limit."""
+    if hosts * services > limit:
+        raise ValueError(
+            f"Scan too large: {hosts} hosts x {services} services = "
+            f"{hosts * services} probes (max {limit}); narrow the range or the services"
+        )
 
 
 class ScanDeadlineError(Exception):
@@ -463,10 +358,39 @@ class ScanDeadlineError(Exception):
         self.deadline = deadline
 
 
-def _advance(progress: Progress | None, task: TaskID | None) -> None:
-    """Count one finished host on the progress bar, when there is one."""
-    if progress and task is not None:
-        progress.update(task, advance=1)
+class RateLimiter:
+    """Spaces probe starts evenly, so a scan never exceeds a rate per second."""
+
+    def __init__(self, rate: float) -> None:
+        self.interval = 1 / rate
+        self._next = 0.0
+
+    async def wait(self) -> None:
+        now = asyncio.get_running_loop().time()
+        # Each caller takes the next free slot before sleeping, which keeps
+        # concurrent callers apart without a lock.
+        slot = max(self._next, now)
+        self._next = slot + self.interval
+        if slot > now:
+            await asyncio.sleep(slot - now)
+
+
+@dataclass(slots=True)
+class _Run:
+    """Limits and progress shared by the workers of one scan."""
+
+    probes: asyncio.Semaphore
+    lookups: asyncio.Semaphore
+    emit: Callable[[int, Device], None]
+    progress: Progress | None
+    task: TaskID | None
+    finished: int = 0
+
+    def done(self, index: int, device: Device) -> None:
+        self.emit(index, device)
+        self.finished += 1
+        if self.progress and self.task is not None:
+            self.progress.update(self.task, advance=1)
 
 
 class NetworkScanner:
@@ -484,16 +408,23 @@ class NetworkScanner:
         max_hosts: int = MAX_HOSTS,
         exclusions: Iterable[str] = (),
         deadline: float | None = None,
+        max_rate: float | None = None,
+        reverse_dns: bool = True,
     ) -> None:
         if not 1 <= concurrency <= MAX_CONCURRENCY:
             raise ValueError(f"concurrency must be from 1 to {MAX_CONCURRENCY}")
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be positive")
-        if not 1 <= max_hosts <= MAX_HOSTS:
-            raise ValueError(f"host limit must be from 1 to {MAX_HOSTS}")
+        if not 1 <= max_hosts <= MAX_STREAM_HOSTS:
+            raise ValueError(f"host limit must be from 1 to {MAX_STREAM_HOSTS}")
+        if max_rate is not None and (not math.isfinite(max_rate) or max_rate <= 0):
+            raise ValueError("max rate must be positive")
         if deadline is not None and (not math.isfinite(deadline) or deadline <= 0):
             raise ValueError("deadline must be positive")
         self.deadline = deadline
+        self.max_rate = max_rate
+        self.reverse_dns = reverse_dns
+        self._limiter: RateLimiter | None = None
         self.max_hosts = max_hosts
         self.exclusions = tuple(exclusions)
         self.backend = backend
@@ -560,9 +491,9 @@ class NetworkScanner:
         # Only an answer proves the host is up. A probe that failed locally or
         # hit its deadline says nothing, so such a host is not reported down.
         device.alive = known_up or any(s.state in ANSWERED for s in device.services)
-        if device.alive:
+        if device.alive and self.reverse_dns:
             device.hostname = await resolve_hostname(address, lookups)
-        elif all(s.state == "filtered" for s in device.services):
+        elif not device.alive and all(s.state == "filtered" for s in device.services):
             device.errors.append(HOST_DOWN)
         return device
 
@@ -585,6 +516,8 @@ class NetworkScanner:
         budget = self.timeout if spec.timeout is None else spec.timeout
         context = replace(self.context, timeout=budget, server_name=server_name)
         async with limit:
+            if self._limiter is not None:
+                await self._limiter.wait()
             try:
                 probe, _ = PROBES[spec.probe]
                 async with asyncio.timeout(budget * PROBE_BUDGET):
@@ -603,7 +536,7 @@ class NetworkScanner:
         )
 
     async def scan_network(self, network: str, progress: Progress | None = None) -> list[Device]:
-        """Scan an entire network.
+        """Scan an entire network and return every host.
 
         Args:
             network: Network in CIDR notation (e.g., "192.168.1.0/24"), IP, or hostname
@@ -617,93 +550,128 @@ class NetworkScanner:
             ScanDeadlineError: the scan, including any nmap sweep, outlasted
                 the deadline; it carries the hosts that finished, in address order
         """
-        targets = expand_targets(network, self.max_hosts, self.exclusions)
-        probes_needed = len(targets) * len(self.services)
-        if probes_needed > MAX_PROBES:
-            raise ValueError(
-                f"Scan too large: {len(targets)} hosts x {len(self.services)} services = "
-                f"{probes_needed} probes (max {MAX_PROBES}); narrow the range or the services"
-            )
+        targets = TargetSet.parse(network, min(self.max_hosts, MAX_HOSTS), self.exclusions)
+        results: list[Device | None] = [None] * len(targets)
+        try:
+            await self._scan(targets, results.__setitem__, progress, MAX_PROBES)
+        except ScanDeadlineError as e:
+            e.devices = [device for device in results if device is not None]
+            raise
+        return [device for device in results if device is not None]
+
+    async def stream_network(
+        self, network: str, emit: Callable[[Device], None], progress: Progress | None = None
+    ) -> int:
+        """Scan a network of up to MAX_STREAM_HOSTS, handing each host over as it finishes.
+
+        Nothing is kept once ``emit`` returns, so memory does not grow with
+        the network. Hosts arrive in completion order. An OSError from ``emit``
+        stops the scan and is raised unchanged.
+
+        Returns:
+            How many hosts were scanned
+
+        Raises:
+            ValueError: if the target is malformed or larger than max_hosts
+            ScanDeadlineError: the deadline passed; every finished host was emitted
+        """
+        targets = TargetSet.parse(network, self.max_hosts, self.exclusions)
+        await self._scan(targets, lambda _, device: emit(device), progress, MAX_STREAM_PROBES)
+        return len(targets)
+
+    async def _scan(
+        self,
+        targets: TargetSet,
+        emit: Callable[[int, Device], None],
+        progress: Progress | None,
+        max_probes: int,
+    ) -> None:
+        check_probe_count(len(targets), len(self.services), max_probes)
         ensure_file_limit(self.concurrency)
         logger.info(f"Scanning {len(targets)} hosts...")
-        task = (
-            progress.add_task("[cyan]Scanning network...", total=len(targets)) if progress else None
+        run = _Run(
+            asyncio.Semaphore(self.concurrency),
+            asyncio.Semaphore(DNS_CONCURRENCY),
+            emit,
+            progress,
+            progress.add_task("[cyan]Scanning network...", total=len(targets))
+            if progress
+            else None,
         )
-
-        results: list[Device | None] = [None] * len(targets)
+        self._limiter = RateLimiter(self.max_rate) if self.max_rate is not None else None
         limit = asyncio.timeout(self.deadline)
         try:
             async with limit:
-                await self._scan_targets(network, targets, results, progress, task)
+                if self.backend == "nmap":
+                    await self._scan_swept(targets, run)
+                else:
+                    await self._scan_hosts(enumerate(targets), len(targets), run)
         except TimeoutError:
             if not limit.expired():
                 raise
             # Cancelling the workers stops their probes and any nmap process.
-            finished = [device for device in results if device is not None]
-            raise ScanDeadlineError(finished, self.deadline or 0) from None
-        if any(device is None for device in results):
+            raise ScanDeadlineError([], self.deadline or 0) from None
+        if run.finished != len(targets):
             raise asyncio.CancelledError("Inventory worker cancelled before completion")
-        return [device for device in results if device is not None]
 
-    async def _scan_targets(
+    async def _scan_hosts(
         self,
-        network: str,
-        targets: list[str],
-        results: list[Device | None],
-        progress: Progress | None,
-        task: TaskID | None,
+        hosts: Iterable[tuple[int, str]],
+        count: int,
+        run: _Run,
+        swept: set[str] | None = None,
+        resolved: Resolved | None = None,
     ) -> None:
-        probes = asyncio.Semaphore(self.concurrency)
-        lookups = asyncio.Semaphore(DNS_CONCURRENCY)
-        swept: set[str] | None = None
-        pinned: dict[str, Resolved] = {}
-        if self.backend == "nmap":
-            name = _hostname(targets)
-            if name is not None:
-                # Resolve once, before discovery: letting nmap resolve the name
-                # again could reach a different machine than the probes do
-                # under round-robin or rebinding DNS.
-                try:
-                    pinned[name] = await resolve_address(name, lookups)
-                except OSError as e:
-                    results[0] = self._unresolved(name, e)
-                    _advance(progress, task)
-                    return
-            swept = await self._sweep(network, targets, pinned)
-        pending = iter(enumerate(targets))
+        """Probe hosts with a fixed pool of workers that share one iterator."""
+        pending = iter(hosts)
 
         async def worker() -> None:
             for index, ip in pending:
-                device = await self._scan_target(ip, swept, probes, lookups, pinned.get(ip))
-                results[index] = device
-                _advance(progress, task)
+                if swept is not None and ip not in swept:
+                    run.done(index, Device(ip=ip, errors=[HOST_DOWN]))
+                    continue
+                device = await self.scan_device(
+                    ip,
+                    probes=run.probes,
+                    known_up=swept is not None,
+                    lookups=run.lookups,
+                    resolved=resolved,
+                )
+                run.done(index, device)
 
-        workers = max(1, min(len(targets), self.concurrency // max(1, len(self.services))))
-        async with asyncio.TaskGroup() as tg:
-            for _ in range(workers):
-                tg.create_task(worker())
+        workers = max(1, min(count, self.concurrency // max(1, len(self.services))))
+        try:
+            async with asyncio.TaskGroup() as tg:
+                for _ in range(workers):
+                    tg.create_task(worker())
+        except* OSError as group:
+            # Probe errors are recorded per host, so this came from emit: one
+            # full disk or closed pipe, reported once per worker that hit it.
+            failure = group
+            while isinstance(failure.exceptions[0], ExceptionGroup):
+                failure = failure.exceptions[0]
+            error = failure.exceptions[0]
+        else:
+            return
+        raise error
 
-    @staticmethod
-    async def _sweep(network: str, targets: list[str], pinned: dict[str, Resolved]) -> set[str]:
-        """Run nmap discovery and return the targets that answered.
-
-        A pinned hostname is swept by its resolved address.
-        """
-        if not pinned:
-            return await nmap_sweep(targets, network)
-        [(name, (address, _))] = pinned.items()
-        return {name} if await nmap_sweep([address], address) else set()
-
-    async def _scan_target(
-        self,
-        ip: str,
-        swept: set[str] | None,
-        probes: asyncio.Semaphore,
-        lookups: asyncio.Semaphore,
-        resolved: Resolved | None = None,
-    ) -> Device:
-        if swept is not None and ip not in swept:
-            return Device(ip=ip, errors=[HOST_DOWN])
-        return await self.scan_device(
-            ip, probes=probes, known_up=swept is not None, lookups=lookups, resolved=resolved
-        )
+    async def _scan_swept(self, targets: TargetSet, run: _Run) -> None:
+        """Find hosts with nmap first, then probe the ones that answered."""
+        if targets.name is not None:
+            # Resolve once, before discovery: letting nmap resolve the name
+            # again could reach a different machine than the probes do
+            # under round-robin or rebinding DNS.
+            try:
+                resolved = await resolve_address(targets.name, run.lookups)
+            except OSError as e:
+                run.done(0, self._unresolved(targets.name, e))
+                return
+            address = resolved[0]
+            swept = {targets.name} if await nmap_sweep([address], address) else set()
+            await self._scan_hosts([(0, targets.name)], 1, run, swept, resolved)
+            return
+        start = 0
+        for prefix, hosts in targets.blocks():
+            swept = await nmap_sweep(hosts, str(prefix or hosts[0]), prefix=prefix)
+            await self._scan_hosts(enumerate(hosts, start), len(hosts), run, swept)
+            start += len(hosts)
