@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 # hostcensus
 
 [![CI](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/somethingwithproof/python-network-discovery-tool/graph/badge.svg)](https://codecov.io/gh/somethingwithproof/python-network-discovery-tool)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/python-network-discovery-tool/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/python-network-discovery-tool)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15324/badge)](https://www.bestpractices.dev/en/projects/15324)
 
