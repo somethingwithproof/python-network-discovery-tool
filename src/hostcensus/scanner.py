@@ -831,8 +831,8 @@ class NetworkScanner:
             return
         start = 0
         for prefix, hosts in targets.blocks():
+            if start and flush is not None:
+                await flush()  # a failed write must not wait for another sweep
             swept = await nmap_sweep(hosts, str(prefix or hosts[0]), prefix=prefix)
             await self._scan_hosts(enumerate(hosts, start), len(hosts), run, swept)
-            if flush is not None:
-                await flush()  # a failed write must not wait for the next sweep
             start += len(hosts)

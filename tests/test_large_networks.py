@@ -552,3 +552,15 @@ async def test_hosts_are_not_lost_when_no_thread_can_start(monkeypatch):
     # Raised by the scan's workers as a group, or by the final flush as itself.
     with pytest.raises((RuntimeError, ExceptionGroup)):
         await engine.stream_network("10.0.0.0/20", lambda device: None)
+
+
+async def test_a_slow_last_write_does_not_make_a_swept_scan_incomplete(monkeypatch):
+    fake_scan(monkeypatch)
+
+    async def sweep(hosts, network, prefix=None):
+        return set(hosts)
+
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
+    monkeypatch.setattr(scanner, "nmap_sweep", sweep)
+    engine = NetworkScanner(services=SSH, backend="nmap", deadline=0.3)
+    assert await engine.stream_network("10.0.0.0/29", lambda device: time.sleep(0.1)) == 6
