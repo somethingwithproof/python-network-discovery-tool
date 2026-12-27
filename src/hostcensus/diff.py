@@ -55,6 +55,9 @@ LEGACY_PORTS = {"ssh": (22, "tcp"), "snmp": (161, "udp"), "mysql": (3306, "tcp")
 Port = tuple[int, str]
 # A probed port that answered closed or filtered; snapshots keep only open and unknown.
 NOT_OPEN = "not-open"
+# Shown for a blank version: none was recorded for that scan, so the row does not
+# claim that the software changed.
+NO_VERSION = "not reported"
 # (before, after) service versions of one port.
 Versions = tuple[str, str]
 # port, protocol, service name. The name keeps two open services on one socket apart.
@@ -458,7 +461,7 @@ def print_diff(diff: Diff, console: Console) -> None:
             f"[yellow]{t('diff.version')}[/yellow]",
             escape(c.ip),
             f"{escape(c.name)}:{c.port}/{c.protocol}",
-            escape(f"{c.old_version or '-'} -> {c.version or '-'}"),
+            escape(f"{c.old_version or NO_VERSION} -> {c.version or NO_VERSION}"),
         )
     for h in diff.unsettled_hosts:
         table.add_row(
