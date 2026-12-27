@@ -97,7 +97,8 @@ def test_targets_file_ignores_comments_and_blank_lines(tmp_path):
 async def test_nmap_runs_once_per_ip_version(tmp_path, monkeypatch):
     nmap = FakeNmap(tmp_path, monkeypatch)
     nmap.up([])
-    await NetworkScanner(backend="nmap", services=SSH).scan_network("10.0.0.1,::1")
+    found = await NetworkScanner(backend="nmap", services=SSH).scan_network("10.0.0.1,::1")
+    assert [device.ip for device in found] == ["10.0.0.1", "::1"]
 
     assert [("-6" in call, call[-1]) for call in nmap.calls] == [
         (False, "10.0.0.1"),
@@ -120,6 +121,36 @@ def test_cli_combines_arguments_and_file(tmp_path, monkeypatch):
     validator("report").validate(report)
     assert report["target"] == "10.0.0.1, 10.0.0.2, 10.0.0.9"
     assert [d["ip"] for d in report["devices"]] == ["10.0.0.1", "10.0.0.2", "10.0.0.9"]
+
+
+def test_the_report_must_not_replace_the_targets_file(tmp_path):
+    path = tmp_path / "targets.txt"
+    path.write_text("127.0.0.1\n")
+    result = runner.invoke(cli.app, ["scan", "--targets-file", str(path), "-o", str(path)])
+    assert result.exit_code == 2
+    assert path.read_text() == "127.0.0.1\n"
+
+
+@pytest.mark.parametrize("command", ["scan", "preflight"])
+def test_an_empty_target_does_not_fall_back_to_the_profile(tmp_path, command):
+    config = tmp_path / "p.toml"
+    config.write_text('[profiles.lab]\nnetwork = "127.0.0.0/30"\n')
+    result = runner.invoke(cli.app, [command, "", "--profile", "lab", "--config", str(config)])
+    assert result.exit_code == 2
+
+
+def test_preflight_takes_scan_options_and_finds_the_same_conflicts(tmp_path, monkeypatch):
+    options = ["--discover", "--retries", "1", "--timeout", "2", "--no-dns", "-f", "jsonl"]
+    args = ["preflight", "10.0.0.0/12", "--max-hosts", "1048576", *options]
+    assert runner.invoke(cli.app, [*args, "--services", "ssh"]).exit_code == 0
+
+    config = tmp_path / "p.toml"
+    config.write_text(
+        '[profiles.lab]\nnetwork = "10.0.0.0/30"\nbackend = "nmap"\ndiscover = true\n'
+    )
+    result = runner.invoke(cli.app, ["preflight", "--profile", "lab", "--config", str(config)])
+    assert result.exit_code == 2
+    assert "already discovers hosts" in result.stderr
 
 
 def test_missing_targets_file_exits_2(tmp_path):
@@ -198,6 +229,77 @@ async def test_a_local_failure_during_discovery_does_not_hide_the_host(monkeypat
         "127.0.0.1"
     )
     assert device.ssh
+
+
+async def test_a_local_failure_everywhere_does_not_make_a_host_up(monkeypatch):
+    async def connect(host, port, timeout):
+        raise PermissionError(errno.EPERM, "Operation not permitted")
+
+    async def probe(host, port, ctx):
+        raise PermissionError(errno.EPERM, "Operation not permitted")
+
+    stub(monkeypatch, connect, probe)
+    engine = NetworkScanner(services=SSH, discover=True, reverse_dns=False)
+    [device] = await engine.scan_network("127.0.0.1")
+    assert not device.alive
+    assert device.services[0].state == "unknown"
+    assert "not permitted" in device.errors[0]
+
+
+async def test_discovery_retries_silent_hosts_within_the_rate(monkeypatch):
+    calls = []
+
+    async def connect(host, port, timeout):
+        calls.append(port)
+        return "closed" if len(calls) > len(scanner.DISCOVERY_PORTS) else "filtered"
+
+    waits = 0
+    wait = scanner.RateLimiter.wait
+
+    async def counted(self):
+        nonlocal waits
+        waits += 1
+        await wait(self)
+
+    monkeypatch.setattr(scanner.RateLimiter, "wait", counted)
+    stub(monkeypatch, connect)
+    engine = NetworkScanner(
+        services=SSH, discover=True, retries=1, max_rate=10_000, reverse_dns=False
+    )
+    [device] = await engine.scan_network("127.0.0.1")
+    assert device.alive
+    assert len(calls) == 2 * len(scanner.DISCOVERY_PORTS)
+    # Two rounds of discovery, then the silent service twice.
+    assert waits == len(calls) + 2
+
+
+async def test_discover_limits_hosts_whose_services_are_queued(monkeypatch):
+    queued = peak = 0
+    probe_service = NetworkScanner._probe
+
+    async def tracked(self, *args):
+        nonlocal queued, peak
+        queued += 1
+        peak = max(peak, queued)
+        try:
+            return await probe_service(self, *args)
+        finally:
+            queued -= 1
+
+    async def connect(host, port, timeout):
+        return "closed"
+
+    async def probe(host, port, ctx):
+        await asyncio.sleep(0)
+        return ProbeResult("closed")
+
+    monkeypatch.setattr(NetworkScanner, "_probe", tracked)
+    monkeypatch.setitem(scanner.PROBES, "tcp", (probe, "tcp"))
+    stub(monkeypatch, connect)
+    services = [scanner.ServiceSpec(f"tcp-{p}", p) for p in range(1, 101)]
+    engine = NetworkScanner(services=services, concurrency=50, discover=True, reverse_dns=False)
+    await engine.scan_network("127.0.0.0/26")
+    assert peak <= scanner.QUEUE_DEPTH * 50
 
 
 async def test_discover_works_over_real_sockets():
