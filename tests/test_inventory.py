@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
 # SPDX-License-Identifier: MIT
+# SPDX-FileContributor: Cao Kai <172163093+caokai674@users.noreply.github.com>
 
 """Inventory history/profile/preflight regressions; no target scans."""
 
@@ -296,6 +297,104 @@ def test_history_summary_does_not_load_device_payload(history_store):
     assert json.loads(result.output)["scans"][0]["responsive"] == 1
     with pytest.raises(ValueError):
         history_store.get(scan_id)
+
+
+def test_check_writable_path_rejects_symlink_and_directory(tmp_path):
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"")
+    link = tmp_path / "link.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="symbolic link"):
+        history.check_writable_path(link)
+    directory = tmp_path / "subdir"
+    directory.mkdir()
+    with pytest.raises(ValueError, match="regular file"):
+        history.check_writable_path(directory)
+
+
+def test_history_store_rejects_symlink_database(tmp_path):
+    target = tmp_path / "target.sqlite3"
+    target.write_bytes(b"")
+    link = tmp_path / "link.sqlite3"
+    link.symlink_to(target)
+    store = history.HistoryStore(link)
+    with pytest.raises(ValueError, match="symbolic link"):
+        store.list_scans()
+
+
+def test_history_list_summaries_rejects_unsupported_schema(history_store):
+    scan_id = save_snapshot(history_store, [Observation("127.0.0.1")])
+    with closing(sqlite3.connect(history_store.path)) as connection, connection:
+        connection.execute(
+            "UPDATE scans SET metadata=? WHERE id=?",
+            (json.dumps({"schema_version": 99, "ports": ["22/tcp"]}), scan_id),
+        )
+    with pytest.raises(ValueError, match="Unsupported snapshot metadata schema"):
+        history_store.list_summaries()
+
+
+@pytest.mark.parametrize("devices_payload", [{"ip": "127.0.0.1"}, ["not-a-dict"]])
+def test_history_decode_rejects_invalid_device_shapes(history_store, devices_payload):
+    scan_id = save_snapshot(history_store, [Observation("127.0.0.1")])
+    with closing(sqlite3.connect(history_store.path)) as connection, connection:
+        connection.execute(
+            "UPDATE scans SET devices=? WHERE id=?",
+            (json.dumps(devices_payload), scan_id),
+        )
+    with pytest.raises(ValueError, match="Invalid snapshot observations"):
+        history_store.get(scan_id)
+
+
+@pytest.mark.parametrize("bad_ip", [123, "-option", "bad host\n", "0:0:0:0:0:0:0:1"])
+def test_history_validate_observation_rejects_invalid_ip(bad_ip):
+    with pytest.raises(ValueError, match="invalid or duplicate IP"):
+        history.validate_observation(
+            {
+                "ip": bad_ip,
+                "alive": False,
+                "status": "unknown",
+                "errors": [],
+                "port_states": {},
+            },
+            ["22/tcp"],
+            set(),
+        )
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "not-a-dict",
+        {"hosts": 1, "responsive": 0},
+        {"hosts": 1, "responsive": True, "hosts_with_errors": 0},
+        {"hosts": 1, "responsive": -1, "hosts_with_errors": 0},
+        {"hosts": 1, "responsive": 2, "hosts_with_errors": 0},
+        {"hosts": 1, "responsive": 0, "hosts_with_errors": 2},
+    ],
+)
+def test_history_validate_summary_rejects_invalid_values(summary):
+    with pytest.raises(ValueError, match="Invalid snapshot summary"):
+        history.validate_summary({"summary": summary})
+
+
+@pytest.mark.parametrize(
+    "ports",
+    [
+        [],
+        "22/tcp",
+        ["22/tcp", "22/tcp"],
+        [22],
+        ["22"],
+        ["0/tcp"],
+        ["65536/tcp"],
+        ["080/tcp"],
+        ["22/icmp"],
+        ["abc/tcp"],
+    ],
+)
+def test_history_validate_ports_rejects_invalid_entries(ports):
+    with pytest.raises(ValueError, match="Invalid snapshot port selection"):
+        history.validate_ports({"ports": ports})
 
 
 @pytest.fixture
