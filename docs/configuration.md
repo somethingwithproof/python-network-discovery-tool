@@ -20,7 +20,7 @@ port = 8443
 probe = "https"
 ```
 
-`probe` is one of `tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is a probe, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `ssh`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
+`probe` is one of `tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is `ssh`, `mysql`, `http`, `https` or `snmp`, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
 
 ## Profiles
 

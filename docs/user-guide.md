@@ -71,11 +71,11 @@ On a lossy network, `--retries 1` repeats checks that got no answer.
 ```bash
 hostcensus scan 10.0.0.0/24 -o report.json
 hostcensus scan 10.0.0.0/24 -o report.csv
-hostcensus scan 10.0.0.0/24 -o report.jsonl
+hostcensus scan 10.0.0.0/24 --format jsonl -o report.jsonl
 hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'
 ```
 
-The format follows the file extension. JSON reports have a [published schema](json-output.md).
+The format follows the file extension, except that `jsonl` must be named with `--format`. JSON reports have a [published schema](json-output.md).
 CSV has one row per host, with `services` and `versions` columns for open services. For
 very large networks use `jsonl`; see [large networks](large-networks.md).
 
@@ -102,7 +102,7 @@ hostcensus certs monday.json --within 60d -f json    # JSON on stdout
 hostcensus certs --history inventory.sqlite3         # latest recorded scan
 ```
 
-`certs` reads a report, snapshot or history scan (`--scan ID`) and sends no traffic. It lists HTTPS certificates that have expired, expire within the window, are self-signed, or failed verification, soonest first. A scan does not record the dates of a certificate that failed verification, so those rows show the verification error instead. HTTPS services that could not be observed are listed as `unconfirmed`, not counted as healthy.
+`certs` reads a report, snapshot or history scan (`--scan ID`) and sends no traffic. It lists HTTPS certificates that have expired, expire within the window, are self-signed, or failed verification, soonest first. A scan does not record the dates of a certificate that failed verification, so those rows show the verification error instead. HTTPS services that could not be observed are listed as `unconfirmed`, not counted as healthy. A scan that did not check HTTPS exits 2.
 
 ## Run on a schedule
 

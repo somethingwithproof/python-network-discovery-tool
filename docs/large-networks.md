@@ -11,7 +11,7 @@ networks up to an IPv4 `/8`:
 
 ```bash
 hostcensus scan 10.0.0.0/12 --max-hosts 1048576 --concurrency 2048 \
-  --max-rate 5000 --no-dns --deadline 14400 -o scan.jsonl
+  --max-rate 5000 --no-dns --deadline 14400 --format jsonl -o scan.jsonl
 ```
 
 The first line describes the scan, each host has a line of its own, and the last line
@@ -20,7 +20,8 @@ is a summary. Hosts that never answered are counted in the summary and have no l
 from a scan that stopped early, and they refuse it unless you pass `--allow-partial`.
 
 - `--max-rate` limits how many probes start each second. Use it to stay within what
-  firewalls and connection-tracking tables on the path can handle.
+  firewalls and connection-tracking tables on the path can handle. It does not limit
+  the sweep that nmap runs with `--backend nmap`.
 - `--discover` skips the full set of probes for hosts that stay silent on five common
   ports, which saves the most time when many ports are checked. Reports record that it
   was used, and comparisons warn when only one side used it.
@@ -43,4 +44,5 @@ timeout.
 | `/12`, JSON Lines | 1,048,574 | 52.8 s | 56 MB |
 
 To estimate a scan of mostly silent addresses, multiply addresses by ports by the timeout
-(0.3 seconds for most checks) and divide by `--concurrency`.
+(0.3 seconds for most checks) and divide by `--concurrency`. With `--retries N`, multiply by
+N + 1.

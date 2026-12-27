@@ -24,27 +24,35 @@ sets the output language.
 
 ## Exit codes
 
-| Command | 0 | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- | --- |
-| `scan` | observations/report recorded | failed preflight/backend, history, or report/snapshot write | invalid target, options, configuration, or limits | — | `--deadline` reached; partial report written, history and snapshot skipped |
-| `preflight` | checks passed | local check failed | invalid target/configuration or conflicting destinations | — | — |
-| `profiles` | validated profiles listed | — | unreadable/invalid configuration or selection | — | — |
-| `history` | summaries listed | missing, invalid, or unsupported history | invalid CLI options | — | — |
-| `compare` | comparison produced, including when changes exist | unreadable history, incompatible scope/order, or write failure | invalid CLI options | — | — |
-| `diff` | no changes | `-o` file could not be written | missing, unreadable or unsupported input, or an incomplete scan without `--allow-partial` | changes found, unconfirmed observations, or an incomplete scan | — |
-| `certs` | no certificate needs attention | — | invalid options, or a missing, unreadable, unsupported or incomplete scan | findings, or HTTPS services that could not be observed | — |
-| `export` | script written | script could not be written | unreadable input, an incomplete scan without `--allow-partial`, or data that cannot be exported safely | — | — |
+Every command exits 0 when it did what you asked and 2 for invalid options, input or
+configuration. The other codes are:
+
+| Command | Code | Meaning |
+| --- | --- | --- |
+| `scan` | 1 | A preflight check, nmap, or writing the history, report or snapshot failed |
+| `scan` | 4 | `--deadline` was reached; the report is partial, and no history or snapshot is written |
+| `preflight` | 1 | A local check failed |
+| `history` | 1 | The database is missing, invalid or unsupported |
+| `compare` | 1 | The history cannot be read, the scans cannot be compared, or the file cannot be written |
+| `diff` | 1 | The `-o` file cannot be written |
+| `diff` | 3 | Something changed, could not be confirmed, or a scan was incomplete |
+| `certs` | 3 | A certificate needs attention, or an HTTPS service could not be observed |
+| `export` | 1 | The script cannot be written |
+
+`certs` exits 2 for a scan that did not check HTTPS. `scan` exits 0 even when some hosts had errors; check each host's `errors`. `compare` exits
+0 whether or not anything changed. `diff`, `certs` and `export` exit 2 for an incomplete
+scan unless you pass `--allow-partial`.
 
 ## scan and preflight
 
-`preflight` accepts the same options as `scan`.
+`preflight` accepts the same options as `scan`, so you can check any scan command first.
 
 | Option | Meaning |
 | --- | --- |
 | `NETWORK...` | CIDRs and IPs, or one hostname; optional with `--profile`. Overlapping targets are scanned once. IPv6 scope identifiers are rejected. |
 | `--targets-file PATH` | More CIDRs and IPs, one per line; `#` starts a comment. |
 | `-o, --output PATH` | Write a report. The format follows the extension (`.json`, `.csv`); other extensions fall back to JSON. |
-| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` (also `.jsonl` and `.ndjson` files) writes each host as it finishes; see [Large networks](large-networks.md). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
+| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` writes each host as it finishes; see [Large networks](large-networks.md). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
 | `-v, --verbose` | Debug logging. |
 | `-q, --quiet` | Suppress results, progress and informational logs; warnings and errors still appear on stderr. |
 | `--backend asyncio\|nmap` | Host discovery. `asyncio` (default) probes the service ports directly; `nmap` runs an nmap ping sweep first and needs the `nmap` executable on `PATH`. |
@@ -55,7 +63,7 @@ sets the output language.
 | `--profile NAME` | Use a named profile; defaults to `hostcensus.toml` when `--config` is omitted. |
 | `--exclude IP/CIDR` | Add an exclusion; repeat as needed. An excluded IPv4 host also excludes the IPv6 addresses that reach it: IPv4-mapped (`::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`) and 6to4. IPv4-mapped targets and exclusions are treated as the IPv4 addresses they denote. |
 | `--max-hosts N` | Address limit checked before exclusions (default 65,536; up to 16,777,216 with `--format jsonl`). |
-| `--max-rate N` | Start at most N probes per second (default: no limit). |
+| `--max-rate N` | Start at most N probes per second (default: no limit). Does not limit nmap's own sweep. |
 | `--dns`, `--no-dns` | Look up the DNS name of each host that answers (default: on). |
 | `--history PATH` | Record the completed scan in an opt-in SQLite history database. |
 | `--services NAMES` | Comma list of service names to check, in that order (default: all). `smtp`, `ftp`, `pop3` and `imap` are checked only when named here. |
