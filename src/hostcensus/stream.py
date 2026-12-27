@@ -101,11 +101,22 @@ def stream_document(text: str) -> dict[str, Any]:
             case "device":
                 document["devices"].append(record)
             case "summary":
+                _check_counts(document["devices"], record)
                 document["complete"] = record["complete"]
                 summarised = True
             case other:
                 raise ValueError(f"unknown record type {other!r}")
     return document
+
+
+def _check_counts(devices: list[dict[str, Any]], summary: dict[str, Any]) -> None:
+    """Refuse a stream that lost lines: a missing host would look vanished."""
+    responsive = sum(device.get("alive") is True for device in devices)
+    failed = sum(
+        device.get("alive") is not True and bool(device.get("errors")) for device in devices
+    )
+    if (responsive, failed) != (summary["responsive"], summary["hosts_with_errors"]):
+        raise ValueError("the device lines do not match the summary's counts")
 
 
 def _records(lines: list[str], *, truncated: bool) -> Iterator[dict[str, Any]]:

@@ -168,7 +168,7 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 | --- | --- |
 | `NETWORK` | CIDR, IP, or hostname; optional with `--profile`. IPv6 scope identifiers are rejected. |
 | `-o, --output PATH` | Write a report. The format follows the extension (`.json`, `.csv`); other extensions fall back to JSON. |
-| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` (also `.jsonl` and `.ndjson` files) writes each host as it finishes; see [Large networks](#large-networks). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
+| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` writes each host as it finishes; see [Large networks](#large-networks). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
 | `-v, --verbose` | Debug logging. |
 | `-q, --quiet` | Suppress results, progress and informational logs; warnings and errors still appear on stderr. |
 | `--backend asyncio\|nmap` | Host discovery. `asyncio` (default) probes the service ports directly; `nmap` runs an nmap ping sweep first and needs the `nmap` executable on `PATH`. |
@@ -223,7 +223,7 @@ networks up to an IPv4 `/8`:
 
 ```bash
 hostcensus scan 10.0.0.0/12 --max-hosts 1048576 --concurrency 2048 \
-  --max-rate 5000 --no-dns --deadline 14400 -o scan.jsonl
+  --max-rate 5000 --no-dns --deadline 14400 --format jsonl -o scan.jsonl
 ```
 
 The first line describes the scan, each host has a line of its own, and the last line
@@ -232,7 +232,8 @@ is a summary. Hosts that never answered are counted in the summary and have no l
 from a scan that stopped early, and they refuse it unless you pass `--allow-partial`.
 
 - `--max-rate` limits how many probes start each second. Use it to stay within what
-  firewalls and connection-tracking tables on the path can handle.
+  firewalls and connection-tracking tables on the path can handle. It does not limit
+  the sweep that nmap runs with `--backend nmap`.
 - `--no-dns` skips reverse lookups. At most 16 run at once and each can wait 2 seconds,
   so on a large network they can take longer than the probes.
 - `--deadline` defaults to one hour. Raise it for a scan that needs longer.
