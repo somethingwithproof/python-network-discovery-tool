@@ -9,6 +9,9 @@ import io
 import ipaddress
 import itertools
 import json
+import signal
+import subprocess
+import sys
 import threading
 import time
 
@@ -23,7 +26,7 @@ from hostcensus import cli, scanner
 from hostcensus.config import DEFAULT_SERVICES
 from hostcensus.diff import SnapshotError, compare, load_inventory
 from hostcensus.models import Device, Service
-from hostcensus.scanner import HOST_DOWN, NetworkScanner, ScanDeadlineError
+from hostcensus.scanner import HOST_DOWN, BackendUnavailableError, NetworkScanner, ScanDeadlineError
 from hostcensus.stream import StreamWriter, stream_document
 from hostcensus.targets import MAX_STREAM_HOSTS, AddressRange, TargetSet
 
@@ -458,3 +461,125 @@ async def test_a_blocked_reader_does_not_stop_the_deadline(monkeypatch):
     assert stopped == [0]
     assert written
     assert len(written) == len(set(written))
+
+
+STUCK_READER = """
+import asyncio
+from hostcensus import cli
+from hostcensus.models import Device
+from hostcensus.scanner import NetworkScanner
+
+async def scan_device(self, ip, **kwargs):
+    await asyncio.sleep(0)
+    return Device(ip, alive=True)
+
+NetworkScanner.scan_device = scan_device
+cli.app(["scan", "10.0.0.0/16", "-q", "-f", "jsonl"])
+"""
+
+
+def test_ctrl_c_ends_a_scan_whose_reader_is_stuck():
+    process = subprocess.Popen(
+        [sys.executable, "-c", STUCK_READER], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+    try:
+        assert process.stdout.readline().startswith(b'{"type":"scan"')
+        time.sleep(1)  # the pipe fills, because nothing reads the rest
+        process.send_signal(signal.SIGINT)
+        assert process.wait(timeout=10) == 130
+    finally:
+        process.kill()
+        process.communicate()
+
+
+async def test_finished_hosts_are_kept_when_a_later_sweep_fails(monkeypatch):
+    fake_scan(monkeypatch)
+    sweeps = []
+
+    async def sweep(hosts, network, prefix=None):
+        sweeps.append(network)
+        if len(sweeps) == 2:
+            raise BackendUnavailableError("nmap failed")
+        return set(hosts)
+
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
+    monkeypatch.setattr(scanner, "nmap_sweep", sweep)
+    written = []
+
+    def emit(device):
+        if device.ip == "10.0.255.255":
+            time.sleep(0.3)  # still being written when the scan fails
+        written.append(device.ip)
+
+    engine = NetworkScanner(services=SSH, backend="nmap", max_hosts=2**17)
+    with pytest.raises(BackendUnavailableError):
+        await engine.stream_network("10.0.0.0/15", emit)
+    assert len(written) == 2**16 - 1
+
+
+async def test_a_failed_write_stops_before_the_next_sweep(monkeypatch):
+    fake_scan(monkeypatch)
+    sweeps = []
+
+    async def sweep(hosts, network, prefix=None):
+        sweeps.append(network)
+        return set(hosts)
+
+    def emit(device):
+        if device.ip == "10.0.255.255":
+            raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
+    monkeypatch.setattr(scanner, "nmap_sweep", sweep)
+    engine = NetworkScanner(services=SSH, backend="nmap", max_hosts=2**17)
+    with pytest.raises(OSError, match="No space left"):
+        await engine.stream_network("10.0.0.0/15", emit)
+    assert len(sweeps) == 1
+
+
+async def test_hosts_are_not_lost_when_no_thread_can_start(monkeypatch):
+    fake_scan(monkeypatch)
+    real, calls = scanner._in_daemon_thread, []
+
+    def limited(call):
+        calls.append(call)
+        if len(calls) == 2:
+            raise RuntimeError("can't start new thread")
+        return real(call)
+
+    monkeypatch.setattr(scanner, "_in_daemon_thread", limited)
+    engine = NetworkScanner(services=SSH)
+    # Raised by the scan's workers as a group, or by the final flush as itself.
+    with pytest.raises((RuntimeError, ExceptionGroup)):
+        await engine.stream_network("10.0.0.0/20", lambda device: None)
+
+
+async def test_a_slow_last_write_does_not_make_a_swept_scan_incomplete(monkeypatch):
+    fake_scan(monkeypatch)
+
+    async def sweep(hosts, network, prefix=None):
+        return set(hosts)
+
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
+    monkeypatch.setattr(scanner, "nmap_sweep", sweep)
+    engine = NetworkScanner(services=SSH, backend="nmap", deadline=0.3)
+    assert await engine.stream_network("10.0.0.0/29", lambda device: time.sleep(0.1)) == 6
+
+
+@pytest.mark.parametrize("to_file", [True, False])
+def test_ctrl_c_exits_130_and_keeps_written_lines(tmp_path, monkeypatch, to_file):
+    async def interrupted(self, network, emit, progress=None):
+        emit(Device("10.0.0.1", alive=True))
+        raise KeyboardInterrupt
+
+    def leave(code):
+        raise SystemExit(code)
+
+    monkeypatch.setattr(NetworkScanner, "stream_network", interrupted)
+    monkeypatch.setattr(cli.os, "_exit", leave)
+    path = tmp_path / "scan.jsonl"
+    args = ["scan", "10.0.0.0/30", "-q", "-f", "jsonl"] + (["-o", str(path)] if to_file else [])
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 130
+    lines = (path.read_text() if to_file else result.stdout).splitlines()
+    assert json.loads(lines[1])["ip"] == "10.0.0.1"
