@@ -12,10 +12,8 @@ and have no fixed dates. Progress is tracked in the
 ## Next
 
 - Publish to PyPI, so `pipx install hostcensus` works.
-- Scan larger networks: streamed results, a rate limit, and host discovery.
-- Check port ranges and identify more services from their greetings.
-- Report certificates that expire soon from a saved scan.
-- Publish a documentation site.
+- Publish the documentation site.
+- Identify more services from what they send before login.
 
 ## Later
 
