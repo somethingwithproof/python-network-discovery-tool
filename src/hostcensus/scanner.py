@@ -506,10 +506,11 @@ class NetworkScanner:
 
         limit = probes or asyncio.Semaphore(self.concurrency)
         if self.discover and not known_up:
-            known_up = await self._answers(address, limit)
-            if not known_up:
+            answered = await self._answers(address, limit)
+            if answered is False:
                 device.errors.append(HOST_DOWN)
                 return device
+            known_up = answered is True
         tasks: list[asyncio.Task[Service]] = []
         async with hosts or contextlib.nullcontext(), asyncio.TaskGroup() as tg:
             for spec in self.services:
@@ -528,25 +529,28 @@ class NetworkScanner:
             device.errors.append(HOST_DOWN)
         return device
 
-    async def _answers(self, address: str, limit: asyncio.Semaphore) -> bool:
+    async def _answers(self, address: str, limit: asyncio.Semaphore) -> bool | None:
         """Whether any discovery port answers, open or refused.
 
-        A connect that failed on this machine proves nothing about the host,
-        so such a host is probed rather than reported down.
+        None means nothing answered but a connect failed on this machine, which
+        proves nothing about the host: it must be probed, not called up or down.
         """
 
-        async def connect(port: int) -> bool:
+        async def connect(port: int) -> bool | None:
             async with limit:
                 if self._limiter is not None:
                     await self._limiter.wait()
                 try:
                     return await tcp_state(address, port, CONNECT_TIMEOUT) in ANSWERED
                 except OSError:
-                    return True
+                    return None
 
         for _ in range(self.retries + 1):
-            if any(await asyncio.gather(*map(connect, DISCOVERY_PORTS))):
+            answers = await asyncio.gather(*map(connect, DISCOVERY_PORTS))
+            if any(answers):
                 return True
+            if None in answers:
+                return None
         return False
 
     def _unresolved(self, ip: str, error: OSError) -> Device:

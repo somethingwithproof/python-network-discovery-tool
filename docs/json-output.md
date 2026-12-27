@@ -14,7 +14,7 @@ package under `hostcensus/schemas/` and is tested against real command output.
 | --- | --- | --- |
 | `hostcensus-report` | `scan -o FILE.json`, or `scan --format json` on stdout | `report-v1.schema.json` |
 | `hostcensus-snapshot` | `scan --save-snapshot FILE` | `snapshot-v1.schema.json` |
-| `hostcensus-stream` | `scan -o FILE.jsonl`, or `scan --format jsonl` on stdout | `stream-v1.schema.json` (one line) |
+| `hostcensus-stream` | `scan --format jsonl`, with `-o FILE` or on stdout | `stream-v1.schema.json` (one line) |
 | `hostcensus-diff` | `diff OLD NEW -f json` | `diff-v1.schema.json` |
 | `hostcensus-certs` | `certs SCAN -f json` | `certs-v1.schema.json` |
 | `hostcensus-preflight` | `preflight` | `preflight-v1.schema.json` |

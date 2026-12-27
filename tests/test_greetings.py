@@ -19,6 +19,14 @@ CTX = ProbeContext(timeout=0.3)
     ("line", "details"),
     [
         (b"220 mx.example ESMTP Postfix\r\n", {"host": "mx.example", "software": "ESMTP Postfix"}),
+        (
+            b"220 mx.example ESMTP Sendmail 8.17.1/8.17.1; Sat, 26 Dec 2026 10:00:01 GMT\r\n",
+            {"host": "mx.example", "software": "ESMTP Sendmail 8.17.1/8.17.1"},
+        ),
+        (
+            b"220 mx.example ESMTP 5b1f17b1804b1-43a2c5si1234567 - gsmtp\r\n",
+            {"host": "mx.example", "software": "ESMTP - gsmtp"},
+        ),
         (b"220-mx.example Exim 4.98\r\n", {"host": "mx.example", "software": "Exim 4.98"}),
         (b"220 mx.example\r\n", {"host": "mx.example", "software": ""}),
         (b"220\r\n", {}),
@@ -27,17 +35,21 @@ CTX = ProbeContext(timeout=0.3)
     ],
 )
 def test_smtp_greeting(line, details):
-    assert probes.parse_smtp_greeting(line) == details
+    found = probes.parse_smtp_greeting(line)
+    assert found.pop("banner", None) == (line.decode().strip() if details else None)
+    assert found == details
 
 
 @pytest.mark.parametrize(
     ("line", "protocol", "software"),
     [
         (b"SSH-2.0-OpenSSH_10.0\r\n", "ssh", "OpenSSH_10.0"),
+        (b"SSH-2.0-OpenSSH_for_Windows_9.5\r\n", "ssh", "OpenSSH_for_Windows_9.5"),
         (b"220 mx.example ESMTP Postfix\r\n", "smtp", "ESMTP Postfix"),
         (b"220 (vsFTPd 3.0.5)\r\n", "ftp", "(vsFTPd 3.0.5)"),
         (b"220 ProFTPD Server ready\r\n", "ftp", "ProFTPD Server ready"),
         (b"+OK Dovecot ready.\r\n", "pop3", "Dovecot ready."),
+        (b"+OK POP3 ready <1896.697170952@host>\r\n", "pop3", "POP3 ready"),
         (b"* OK [CAPABILITY IMAP4rev1] Dovecot ready.\r\n", "imap", "Dovecot ready."),
         (b"hello\r\n", None, None),
     ],

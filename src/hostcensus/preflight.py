@@ -93,6 +93,8 @@ def check_plan(
     concurrency: int = DEFAULT_CONCURRENCY,
     *,
     stream: bool = False,
+    discover: bool = False,
+    inputs: tuple[Path, ...] = (),
 ) -> PreflightResult:
     if max_hosts > MAX_HOSTS and not stream:
         raise ValueError(
@@ -104,6 +106,8 @@ def check_plan(
             "--format jsonl cannot be combined with --history or --save-snapshot; "
             "`hostcensus diff` reads the jsonl file directly"
         )
+    if discover and backend == "nmap":
+        raise ValueError("the nmap backend already discovers hosts; drop --discover")
     host_count = len(TargetSet.parse(network, max_hosts, exclusions))
     check_probe_count(host_count, len(specs), MAX_STREAM_PROBES if stream else MAX_PROBES)
     if any(
@@ -114,6 +118,8 @@ def check_plan(
         raise ValueError("Report, snapshot, and history must use different paths")
     if config is not None and any(paths_overlap(path, config) for path in destinations):
         raise ValueError("Destinations must not overwrite the configuration")
+    if any(paths_overlap(path, source) for path in destinations for source in inputs):
+        raise ValueError("Destinations must not overwrite the targets file")
     checks: list[Check] = [
         {"check": "targets", "status": "ok", "detail": f"{host_count} hosts after exclusions"}
     ]

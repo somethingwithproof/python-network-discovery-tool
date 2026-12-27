@@ -5,6 +5,7 @@
 
 import asyncio
 import errno
+import io
 import ipaddress
 import json
 import time
@@ -21,6 +22,7 @@ from hostcensus.config import DEFAULT_SERVICES
 from hostcensus.diff import SnapshotError, compare, load_inventory
 from hostcensus.models import Device, Service
 from hostcensus.scanner import HOST_DOWN, NetworkScanner, ScanDeadlineError
+from hostcensus.stream import StreamWriter, stream_document
 from hostcensus.targets import MAX_STREAM_HOSTS, AddressRange, TargetSet
 
 SSH = DEFAULT_SERVICES[:1]
@@ -193,7 +195,9 @@ def test_max_rate_must_be_positive_and_finite(rate):
 def test_jsonl_scan_matches_schema_and_loads_like_a_report(tmp_path, monkeypatch):
     fake_scan(monkeypatch, observed)
     out = tmp_path / "scan.jsonl"
-    result = runner.invoke(cli.app, ["scan", "10.0.0.0/29", "--services", "ssh", "-o", str(out)])
+    result = runner.invoke(
+        cli.app, ["scan", "10.0.0.0/29", "--services", "ssh", "-f", "jsonl", "-o", str(out)]
+    )
 
     assert result.exit_code == 0, result.output
     assert "6 hosts scanned, 1 responded, 1 could not be observed" in result.stderr
@@ -238,7 +242,9 @@ def test_jsonl_without_output_goes_to_stdout(monkeypatch):
 def test_a_killed_scan_is_incomplete_not_unreadable(tmp_path, monkeypatch):
     fake_scan(monkeypatch, observed)
     out = tmp_path / "scan.jsonl"
-    runner.invoke(cli.app, ["scan", "10.0.0.0/30", "--services", "ssh", "-o", str(out)])
+    runner.invoke(
+        cli.app, ["scan", "10.0.0.0/30", "--services", "ssh", "-f", "jsonl", "-o", str(out)]
+    )
     lines = out.read_text().splitlines(keepends=True)
     out.write_text("".join(lines[:2]) + lines[2][:20])
 
@@ -260,7 +266,9 @@ def test_a_killed_scan_is_incomplete_not_unreadable(tmp_path, monkeypatch):
 def test_malformed_streams_are_rejected(tmp_path, monkeypatch, tail):
     fake_scan(monkeypatch, observed)
     out = tmp_path / "scan.jsonl"
-    runner.invoke(cli.app, ["scan", "10.0.0.0/30", "--services", "ssh", "-o", str(out)])
+    runner.invoke(
+        cli.app, ["scan", "10.0.0.0/30", "--services", "ssh", "-f", "jsonl", "-o", str(out)]
+    )
     out.write_text(out.read_text().splitlines(keepends=True)[0] + tail)
 
     with pytest.raises(SnapshotError):
@@ -273,7 +281,9 @@ def test_jsonl_deadline_exits_4_and_marks_the_summary(tmp_path, monkeypatch):
 
     monkeypatch.setattr(NetworkScanner, "scan_device", stall)
     out = tmp_path / "scan.jsonl"
-    result = runner.invoke(cli.app, ["scan", "10.0.0.0/30", "--deadline", "1", "-o", str(out)])
+    result = runner.invoke(
+        cli.app, ["scan", "10.0.0.0/30", "--deadline", "1", "-f", "jsonl", "-o", str(out)]
+    )
 
     assert result.exit_code == cli.EXIT_INCOMPLETE
     assert json.loads(out.read_text().splitlines()[-1])["complete"] is False
@@ -286,7 +296,9 @@ def test_jsonl_write_error_exits_1(tmp_path, monkeypatch):
         raise OSError(errno.ENOSPC, "No space left on device")
 
     monkeypatch.setattr(cli.StreamWriter, "add", full)
-    result = runner.invoke(cli.app, ["scan", "10.0.0.0/30", "-o", str(tmp_path / "s.jsonl")])
+    result = runner.invoke(
+        cli.app, ["scan", "10.0.0.0/30", "-f", "jsonl", "-o", str(tmp_path / "s.jsonl")]
+    )
     assert result.exit_code == 1
     assert "No space left" in result.stderr
 
@@ -296,7 +308,10 @@ def test_jsonl_write_error_exits_1(tmp_path, monkeypatch):
     [
         (["10.0.0.0/15", "--max-hosts", "131072"], "needs --format jsonl"),
         (["10.0.0.0/30", "-f", "jsonl", "--history", "h.sqlite3"], "cannot be combined"),
-        (["10.0.0.0/30", "-o", "s.jsonl", "--save-snapshot", "s.json"], "cannot be combined"),
+        (
+            ["10.0.0.0/30", "-f", "jsonl", "-o", "s.jsonl", "--save-snapshot", "s.json"],
+            "cannot be combined",
+        ),
     ],
 )
 def test_limits_and_conflicts_are_refused_before_scanning(tmp_path, monkeypatch, args, message):
@@ -337,3 +352,29 @@ def test_bad_profile_settings_are_rejected(tmp_path, setting):
     config.write_text(f'[profiles.x]\nnetwork = "10.0.0.0/30"\n{setting}\n')
     result = runner.invoke(cli.app, ["profiles", "--config", str(config)])
     assert result.exit_code == 2
+
+
+def test_jsonl_extension_alone_still_writes_a_report(tmp_path, monkeypatch):
+    async def scan_device(self, ip, **kwargs):
+        return Device(ip, alive=True)
+
+    monkeypatch.setattr(NetworkScanner, "scan_device", scan_device)
+    out = tmp_path / "scan.jsonl"
+    result = runner.invoke(cli.app, ["scan", "10.0.0.1", "-q", "-o", str(out)])
+    assert result.exit_code == 0
+    assert json.loads(out.read_text())["format"] == "hostcensus-report"
+
+
+@pytest.mark.parametrize("drop", ["10.0.0.1", "10.0.0.2"])
+def test_stream_missing_a_device_line_is_refused(drop):
+    handle = io.StringIO()
+    writer = StreamWriter(handle, "10.0.0.0/30", (), timeout=1.0, backend="asyncio")
+    writer.add(Device("10.0.0.1", alive=True))
+    writer.add(Device("10.0.0.2", errors=["Error checking port 22: failed"]))
+    writer.finish(complete=True)
+    text = handle.getvalue()
+    assert len(stream_document(text)["devices"]) == 2
+
+    lines = [line for line in text.splitlines(keepends=True) if f'"{drop}"' not in line]
+    with pytest.raises(ValueError, match="do not match"):
+        stream_document("".join(lines))

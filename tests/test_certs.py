@@ -144,6 +144,20 @@ def test_cli_exits_0_when_nothing_needs_attention(tmp_path):
     assert runner.invoke(cli.app, ["certs", path, "--within", "61d"]).exit_code == 3
 
 
+def test_a_scan_without_certificates_is_not_called_healthy(tmp_path):
+    silent = write_report(tmp_path, device("10.0.0.1", state="filtered"))
+    result = runner.invoke(cli.app, ["certs", silent])
+    assert result.exit_code == 0
+    assert "No HTTPS certificates" in result.stdout
+
+    path = tmp_path / "ssh.json"
+    ssh = select_services(DEFAULT_SERVICES, "ssh", None)
+    save_json([Device("10.0.0.1", alive=True)], path, network="10.0.0.1", services=ssh)
+    result = runner.invoke(cli.app, ["certs", str(path)])
+    assert result.exit_code == 2
+    assert "did not check HTTPS" in result.stderr
+
+
 def test_cli_reads_history(tmp_path, monkeypatch):
     found = [device("10.0.0.1", cert(60, datetime.now(UTC)))]
 
