@@ -18,9 +18,9 @@ starts:
    history paths are writable, the TLS CA bundle loads, and the open-file limit
    covers `--concurrency`. `hostcensus preflight` runs the same function and
    prints the result. Nothing has been sent at this point.
-3. **Expand** (`scanner.py`). The target becomes an ordered address list.
-   Expansion is refused before any list is built if the range exceeds
-   `--max-hosts`, and exclusions are applied afterwards.
+3. **Expand** (`targets.py`). The target becomes ordered address ranges. A range
+   larger than `--max-hosts` is refused first; exclusions are then subtracted
+   as ranges, so no address list is built.
 4. **Discover** (optional). With `--backend nmap`, one `nmap -sn` process (or
    one per batch of 256 when there are exclusions) is run directly, without a
    shell, and its XML is read with a size cap and parsed with defusedxml.
@@ -30,7 +30,8 @@ starts:
    Reverse DNS runs in at most 16 threads at a time.
 6. **Report** (`output.py`, `history.py`, `diff.py`, `export.py`). Results are
    rendered as a table, a versioned JSON document, CSV or a Kadupul script, and
-   can be recorded as a snapshot and in SQLite history.
+   can be recorded as a snapshot and in SQLite history. With `--format jsonl`,
+   `stream.py` writes each host as it finishes instead, and nothing is kept.
 
 `diff`, `compare`, `history` and `export` read files or the history database
 and never send traffic.
@@ -47,6 +48,8 @@ large range or an unresponsive network cannot make a run grow without bound:
 | Reverse DNS | 2 s per lookup, 16 lookups at once |
 | nmap | 30 s per host; 35 s per 256 addresses per process; 64 MiB of XML |
 | Hosts, services, probes | 65,536 hosts, 64 services, 524,288 probes per run |
+| The same with `--format jsonl` | 16,777,216 hosts, 64 services, 268,435,456 probes per run |
+| Probe starts per second | `--max-rate`, unlimited by default |
 | Sockets | `--concurrency`, default 256, at most 4096 |
 | Data read from a service | 4 KiB banner lines and MySQL packets, 16 KiB of HTTP headers |
 | Text stored from a service | 256 characters per field, non-printable characters replaced |
@@ -90,10 +93,12 @@ would otherwise look vanished.
 | `cli.py` | Commands, option and profile resolution, secret loading, orchestration |
 | `scan_settings.py` | Shared settings, host ordering, port-transition classification and settings-difference warnings |
 | `preflight.py` | Local checks before traffic |
-| `scanner.py` | Target validation and expansion, nmap discovery, workers, deadlines |
+| `targets.py` | Target validation, address ranges and exclusions |
+| `scanner.py` | nmap discovery, workers, rate limit, deadlines |
 | `probes.py` | Protocol probes and their parsers |
 | `config.py`, `profiles.py` | Service definitions and named profiles |
 | `models.py`, `output.py` | Result types, versioned JSON, CSV and table output |
+| `stream.py` | JSON Lines results written during the scan, and reading them back |
 | `diff.py`, `history.py` | Snapshot comparison and SQLite history |
 | `export.py` | Kadupul `add_device.php` scripts |
 | `schemas/` | JSON Schemas for every JSON document hostcensus writes |

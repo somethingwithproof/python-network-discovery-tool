@@ -37,7 +37,8 @@ from hostcensus.scan_settings import (
     port_transition,
     setting_warnings,
 )
-from hostcensus.scanner import stored_target
+from hostcensus.stream import STREAM_FORMAT, STREAM_VERSION, is_stream, stream_document
+from hostcensus.targets import stored_target
 
 DIFF_FORMAT = "hostcensus-diff"
 DIFF_VERSION = 1
@@ -47,6 +48,7 @@ INVENTORY_FORMATS = {
     SNAPSHOT_FORMAT: SNAPSHOT_VERSION,
     LEGACY_REPORT_FORMAT: REPORT_VERSION,
     LEGACY_SNAPSHOT_FORMAT: SNAPSHOT_VERSION,
+    STREAM_FORMAT: STREAM_VERSION,
 }
 
 # Ports a pre-2.1 report could only express as booleans.
@@ -231,14 +233,15 @@ def _recorded_complete(document: dict[str, Any]) -> bool:
 
 
 def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
-    """Read a snapshot, or a plain `scan -o file.json` report.
+    """Read a snapshot, a plain `scan -o file.json` report, or a jsonl stream.
 
     A report from a scan stopped by --deadline lists only the hosts it
     reached, so it is refused unless allow_partial is given.
     """
     try:
-        document = json.loads(path.read_text())
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        text = path.read_text(encoding="utf-8")
+        document = stream_document(text) if is_stream(text) else json.loads(text)
+    except (OSError, KeyError, ValueError) as e:
         raise SnapshotError(f"cannot read {path}: {e}") from e
 
     try:

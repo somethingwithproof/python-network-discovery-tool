@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from rich.console import Console
 from rich.markup import escape
@@ -47,7 +47,13 @@ CSV_FIELDS = [
 
 
 def write_text(path: Path, text: str, *, private: bool = False) -> None:
-    """Write text to path. The final component must not be a symbolic link.
+    """Write text to path, under open_text's rules."""
+    with open_text(path, private=private) as handle:
+        handle.write(text)
+
+
+def open_text(path: Path, *, private: bool = False) -> TextIO:
+    """Open path for writing. The final component must not be a symbolic link.
 
     ``private`` forces mode 0600 on the opened descriptor, including when the
     file already existed and ``O_CREAT``'s mode was ignored.
@@ -73,8 +79,7 @@ def write_text(path: Path, text: str, *, private: bool = False) -> None:
             os.fchmod(descriptor, 0o600)
         handle = os.fdopen(descriptor, "w", encoding="utf-8")
         owned = False
-        with handle:
-            handle.write(text)
+        return handle
     finally:
         if owned:
             os.close(descriptor)

@@ -18,7 +18,9 @@ import inspect
 import json
 import logging
 import sqlite3
+import sys
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any, Literal, cast, get_type_hints
@@ -53,6 +55,7 @@ from hostcensus.i18n import set_locale, t
 from hostcensus.models import Device, ServiceSpec
 from hostcensus.output import (
     console,
+    open_text,
     print_results,
     report_json,
     save_csv,
@@ -70,11 +73,12 @@ from hostcensus.scanner import (
     HOST_DOWN,
     MAX_CONCURRENCY,
     MAX_DEADLINE,
-    MAX_HOSTS,
     BackendUnavailableError,
     NetworkScanner,
     ScanDeadlineError,
 )
+from hostcensus.stream import StreamWriter
+from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS
 
 logger = logging.getLogger(__name__)
 
@@ -155,14 +159,14 @@ class ScanOptions:
             )
         },
     )
-    output_format: Literal["json", "csv", "kadupul", "auto"] = field(
+    output_format: Literal["json", "jsonl", "csv", "kadupul", "auto"] = field(
         default="auto",
         metadata={
             "cli": typer.Option(
                 "auto",
                 "--format",
                 "-f",
-                help="Output format (auto-detects from filename; .sh means kadupul; json without -o goes to stdout)",
+                help="Output format (auto-detects from filename; .sh means kadupul; json and jsonl without -o go to stdout)",
             )
         },
     )
@@ -369,7 +373,34 @@ class ScanOptions:
     )
     max_hosts: int = field(
         default=MAX_HOSTS,
-        metadata={"cli": typer.Option(MAX_HOSTS, "--max-hosts", min=1, max=MAX_HOSTS)},
+        metadata={
+            "cli": typer.Option(
+                MAX_HOSTS,
+                "--max-hosts",
+                min=1,
+                max=MAX_STREAM_HOSTS,
+                help=f"Largest network to accept; above {MAX_HOSTS} needs --format jsonl",
+            )
+        },
+    )
+    max_rate: float | None = field(
+        default=None,
+        metadata={
+            "cli": typer.Option(
+                None,
+                "--max-rate",
+                min=0.1,
+                help="Most probes to start per second (default: no limit)",
+            )
+        },
+    )
+    reverse_dns: bool = field(
+        default=True,
+        metadata={
+            "cli": typer.Option(
+                True, "--dns/--no-dns", help="Look up the DNS name of each host that answers"
+            )
+        },
     )
     history: Path | None = field(
         default=None,
@@ -416,6 +447,9 @@ class ScanPlan:
     max_hosts: int
     services: tuple[ServiceSpec, ...]
     exclusions: list[str]
+    max_rate: float | None = None
+    reverse_dns: bool = True
+    stream: bool = False
 
 
 @app.command()
@@ -430,6 +464,9 @@ def scan(ctx: typer.Context, **values: Any) -> None:
     snmp = scan_credentials(ctx, options)
     plan = scan_plan(ctx, options)
     store = scan_preflight(options, plan)
+    if plan.stream:
+        stream_scan(options, plan, snmp)
+        return
     started_at = utc_now()
     devices, complete = scan_devices(options, plan, snmp)
     if not complete:
@@ -522,7 +559,14 @@ EXIT_INCOMPLETE = 4
 
 # Options whose CLI value overrides a profile only when given explicitly;
 # otherwise the profile's value wins over the option's default.
-PROFILE_OVERRIDES = ("backend", "timeout", "concurrency", "max_hosts")
+PROFILE_OVERRIDES = (
+    "backend",
+    "timeout",
+    "concurrency",
+    "max_hosts",
+    "max_rate",
+    "reverse_dns",
+)
 
 
 def scan_plan(ctx: typer.Context, options: ScanOptions) -> ScanPlan:
@@ -557,6 +601,9 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
             max_hosts=settings.get("max_hosts", options.max_hosts),
             services=services,
             exclusions=settings.get("exclusions", []),
+            max_rate=settings.get("max_rate", options.max_rate),
+            reverse_dns=settings.get("reverse_dns", options.reverse_dns),
+            stream=streams(options),
         )
     except ValueError as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
@@ -581,6 +628,7 @@ def plan_checks(options: ScanOptions, plan: ScanPlan) -> PreflightResult:
             history=options.history,
             tls_ca_file=options.tls_ca_file,
             concurrency=plan.concurrency,
+            stream=plan.stream,
         )
     except ValueError as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
@@ -607,12 +655,11 @@ def scan_preflight(options: ScanOptions, plan: ScanPlan) -> HistoryStore | None:
     return store
 
 
-def scan_devices(
+def make_scanner(
     options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | None
-) -> tuple[list[Device], bool]:
-    """Run the scan; the flag is False when --deadline cut it short."""
+) -> NetworkScanner:
     try:
-        scanner = NetworkScanner(
+        return NetworkScanner(
             backend=plan.backend,
             timeout=plan.timeout,
             concurrency=plan.concurrency,
@@ -622,11 +669,16 @@ def scan_devices(
             max_hosts=plan.max_hosts,
             exclusions=plan.exclusions,
             deadline=options.deadline,
+            max_rate=plan.max_rate,
+            reverse_dns=plan.reverse_dns,
         )
     except BackendUnavailableError as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
         raise typer.Exit(1) from exc
-    with Progress(
+
+
+def scan_progress(quiet: bool) -> Progress:
+    return Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),
         BarColumn(),
@@ -634,8 +686,16 @@ def scan_devices(
         # Progress is diagnostics, like the logs: stdout carries only the
         # report, so `--format json` without -o stays one JSON document.
         console=Console(stderr=True),
-        disable=options.quiet,
-    ) as progress:
+        disable=quiet,
+    )
+
+
+def scan_devices(
+    options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | None
+) -> tuple[list[Device], bool]:
+    """Run the scan; the flag is False when --deadline cut it short."""
+    scanner = make_scanner(options, plan, snmp)
+    with scan_progress(options.quiet) as progress:
         try:
             return asyncio.run(scanner.scan_network(plan.network, progress)), True
         except ScanDeadlineError as exc:
@@ -643,6 +703,49 @@ def scan_devices(
         except (ValueError, BackendUnavailableError) as exc:
             typer.echo(t("cli.error_prefix", error=exc), err=True)
             raise typer.Exit(1 if isinstance(exc, BackendUnavailableError) else 2) from exc
+
+
+def streams(options: ScanOptions) -> bool:
+    """Whether results are written as they arrive: --format jsonl or a .jsonl file."""
+    if options.output_format != "auto":
+        return options.output_format == "jsonl"
+    return options.output is not None and options.output.suffix.lower() in (".jsonl", ".ndjson")
+
+
+def stream_scan(options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | None) -> None:
+    """Scan and write each host as it finishes, so memory stays flat on large networks."""
+    scanner = make_scanner(options, plan, snmp)
+    complete = True
+    try:
+        with (
+            nullcontext(sys.stdout) if options.output is None else open_text(options.output)
+        ) as handle:
+            writer = StreamWriter(
+                handle, plan.network, plan.services, timeout=plan.timeout, backend=plan.backend
+            )
+            with scan_progress(options.quiet) as progress:
+                try:
+                    asyncio.run(scanner.stream_network(plan.network, writer.add, progress))
+                except ScanDeadlineError:
+                    complete = False
+            writer.finish(complete=complete)
+    except (ValueError, BackendUnavailableError) as exc:
+        typer.echo(t("cli.error_prefix", error=exc), err=True)
+        raise typer.Exit(1 if isinstance(exc, BackendUnavailableError) else 2) from exc
+    except OSError as exc:
+        typer.echo(t("cli.cannot_write", path=options.output or "stdout", error=exc), err=True)
+        raise typer.Exit(1) from exc
+    if not complete:
+        typer.echo(
+            t("cli.scan_incomplete", deadline=f"{options.deadline:g}", count=writer.hosts), err=True
+        )
+        raise typer.Exit(EXIT_INCOMPLETE)
+    if not options.quiet:
+        typer.echo(
+            f"{writer.hosts} hosts scanned, {writer.responsive} responded, "
+            f"{writer.hosts_with_errors} could not be observed",
+            err=True,
+        )
 
 
 def _port_states(device: Device) -> dict[str, str]:
@@ -964,7 +1067,7 @@ def preflight(
     services: str | None = typer.Option(None, "--services"),
     ports: str | None = typer.Option(None, "--ports"),
     exclude: list[str] | None = typer.Option(None, "--exclude"),
-    max_hosts: int | None = typer.Option(None, "--max-hosts", min=1, max=MAX_HOSTS),
+    max_hosts: int | None = typer.Option(None, "--max-hosts", min=1, max=MAX_STREAM_HOSTS),
     concurrency: int | None = typer.Option(
         None, "--concurrency", min=1, max=MAX_CONCURRENCY, help="Probes in flight to plan for"
     ),

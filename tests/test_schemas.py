@@ -49,7 +49,16 @@ def scan(tmp_path, *args):
 def test_every_schema_is_valid_and_ids_are_unique():
     assert sorted(SCHEMAS) == [
         f"{name}-v1.schema.json"
-        for name in ("common", "compare", "diff", "history", "preflight", "report", "snapshot")
+        for name in (
+            "common",
+            "compare",
+            "diff",
+            "history",
+            "preflight",
+            "report",
+            "snapshot",
+            "stream",
+        )
     ]
     for schema in SCHEMAS.values():
         Draft202012Validator.check_schema(schema)
