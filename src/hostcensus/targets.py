@@ -217,7 +217,8 @@ class TargetSet:
                 if blocked:
                     raise ValueError("IP exclusions require an IP or CIDR target") from None
                 return cls(name=name)
-        size = sum(net.num_addresses for net in nets)
+        whole_nets = merged(AddressRange.of(net) for net in nets)
+        size = sum(held.last - held.first + 1 for held in whole_nets)
         if size > max_hosts:
             raise ValueError(f"Network too large: {size} addresses (max {max_hosts})")
         ranges = merged(AddressRange.hosts(net) for net in nets)
