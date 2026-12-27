@@ -5,6 +5,18 @@ SPDX-License-Identifier: MIT
 
 # Changelog
 
+## [3.2.1](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.2.0...v3.2.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **scan:** let Ctrl-C end a streamed scan whose reader is stuck ([#210](https://github.com/somethingwithproof/python-network-discovery-tool/issues/210)) ([b4c1cbd](https://github.com/somethingwithproof/python-network-discovery-tool/commit/b4c1cbda70ad75e8941f1904741fa1a86f0df9d2))
+
+
+### Documentation
+
+* show hostcensus at work in the README ([#211](https://github.com/somethingwithproof/python-network-discovery-tool/issues/211)) ([b40ae7a](https://github.com/somethingwithproof/python-network-discovery-tool/commit/b40ae7a8f701eefa08e95dd72dee0abeb88c569b))
+
 ## [3.2.0](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.2...v3.2.0) (2026-12-27)
 
 
