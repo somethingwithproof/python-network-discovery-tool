@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): history is opt-in.
+__lazy_modules__ = [
+    "sqlite3",
+]
+
 import asyncio
 import shutil
 import sqlite3

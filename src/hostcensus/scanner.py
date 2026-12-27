@@ -11,6 +11,12 @@ hosts that expose none of the probed ports.
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): only the nmap backend parses XML.
+__lazy_modules__ = [
+    "defusedxml.ElementTree",
+    "rich.progress",
+]
+
 import asyncio
 import concurrent.futures
 import contextlib

@@ -5,6 +5,14 @@
 
 from __future__ import annotations
 
+# Python 3.15 defers these imports until first use (PEP 810); older versions
+# ignore the name and import them here. It keeps `--help` and `--version` quick.
+__lazy_modules__ = [
+    "hostcensus.export",
+    "rich.progress",
+    "sqlite3",
+]
+
 import asyncio
 import inspect
 import json
