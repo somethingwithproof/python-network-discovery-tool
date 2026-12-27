@@ -564,3 +564,22 @@ async def test_a_slow_last_write_does_not_make_a_swept_scan_incomplete(monkeypat
     monkeypatch.setattr(scanner, "nmap_sweep", sweep)
     engine = NetworkScanner(services=SSH, backend="nmap", deadline=0.3)
     assert await engine.stream_network("10.0.0.0/29", lambda device: time.sleep(0.1)) == 6
+
+
+@pytest.mark.parametrize("to_file", [True, False])
+def test_ctrl_c_exits_130_and_keeps_written_lines(tmp_path, monkeypatch, to_file):
+    async def interrupted(self, network, emit, progress=None):
+        emit(Device("10.0.0.1", alive=True))
+        raise KeyboardInterrupt
+
+    def leave(code):
+        raise SystemExit(code)
+
+    monkeypatch.setattr(NetworkScanner, "stream_network", interrupted)
+    monkeypatch.setattr(cli.os, "_exit", leave)
+    path = tmp_path / "scan.jsonl"
+    args = ["scan", "10.0.0.0/30", "-q", "-f", "jsonl"] + (["-o", str(path)] if to_file else [])
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 130
+    lines = (path.read_text() if to_file else result.stdout).splitlines()
+    assert json.loads(lines[1])["ip"] == "10.0.0.1"
