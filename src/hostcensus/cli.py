@@ -758,10 +758,12 @@ def scan_devices(
 
 
 def streams(options: ScanOptions) -> bool:
-    """Whether results are written as they arrive: --format jsonl or a .jsonl file."""
-    if options.output_format != "auto":
-        return options.output_format == "jsonl"
-    return options.output is not None and options.output.suffix.lower() in (".jsonl", ".ndjson")
+    """Whether results are written as they arrive.
+
+    A .jsonl file name alone is not enough: before the format existed, that
+    extension fell back to an ordinary JSON report, and scripts may rely on it.
+    """
+    return options.output_format == "jsonl"
 
 
 def stream_scan(options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | None) -> None:
