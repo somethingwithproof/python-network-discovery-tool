@@ -273,11 +273,12 @@ def test_release_please_config_matches_the_release_checks():
     assert package["force-tag-creation"] is True
     assert "release-as" not in package
     # The lock records the project's own version; release.py rejects a mismatch.
+    # release-please matches TOML strings through .value; plain @.name finds nothing.
     (lock,) = package["extra-files"]
     assert lock == {
         "type": "toml",
         "path": "uv.lock",
-        "jsonpath": "$.package[?(@.name==='hostcensus')].version",
+        "jsonpath": "$.package[?(@.name.value==='hostcensus')].version",
     }
 
 
