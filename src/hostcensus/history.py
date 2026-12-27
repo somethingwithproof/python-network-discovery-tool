@@ -28,7 +28,7 @@ from hostcensus.scan_settings import (
     port_transition,
     setting_warnings,
 )
-from hostcensus.scanner import stored_target
+from hostcensus.targets import stored_target
 
 type JSONDocument = dict[str, Any]
 type SnapshotRow = tuple[Any, ...]

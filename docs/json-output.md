@@ -5,7 +5,8 @@ SPDX-License-Identifier: MIT
 
 # JSON output
 
-Every JSON document hostcensus writes is an object with a `format` name and an
+Every JSON document hostcensus writes, apart from the JSON Lines stream described
+below, is an object with a `format` name and an
 integer `version`. A JSON Schema (draft 2020-12) for each one ships inside the
 package under `hostcensus/schemas/` and is tested against real command output.
 
@@ -13,6 +14,7 @@ package under `hostcensus/schemas/` and is tested against real command output.
 | --- | --- | --- |
 | `hostcensus-report` | `scan -o FILE.json`, or `scan --format json` on stdout | `report-v1.schema.json` |
 | `hostcensus-snapshot` | `scan --save-snapshot FILE` | `snapshot-v1.schema.json` |
+| `hostcensus-stream` | `scan --format jsonl`, with `-o FILE` or on stdout | `stream-v1.schema.json` (one line) |
 | `hostcensus-diff` | `diff OLD NEW -f json` | `diff-v1.schema.json` |
 | `hostcensus-preflight` | `preflight` | `preflight-v1.schema.json` |
 | `hostcensus-history` | `history` | `history-v1.schema.json` |
@@ -47,7 +49,7 @@ probe used. `ip` is the target as given, so for a hostname target it is the
 name; an IPv4-mapped IPv6 target (`::ffff:a.b.c.d`) is recorded as the IPv4
 address it reaches.
 
-`diff` and `export` read reports, snapshots, and the bare device lists that
+`diff` and `export` read reports, snapshots, streams, and the bare device lists that
 hostcensus 2.x wrote. Files are untrusted input: `diff`, `export` and `compare`
 refuse a device whose `ip` is not an address or hostname in the form hostcensus
 writes (exit 2, or 1 for history), and `diff` and `export` strip control
@@ -57,6 +59,24 @@ Documents written before the project was renamed carry `netprobe-` format names
 (`netprobe-report`, `netprobe-snapshot`, and so on). The schemas accept both
 spellings, `diff` and `export` still load old reports and snapshots, and new
 files use `hostcensus-`. The old spelling is dropped in the next major release.
+
+## Streams
+
+`scan --format jsonl` writes one JSON object per line while the scan runs. The
+schema describes a single line, and `type` says which kind it is:
+
+1. `scan`, always first: `format`, `version`, and the settings a report records.
+2. `device`, one per host that answered or could not be observed, in the order the
+   hosts finished. The fields are those of a report's devices.
+3. `summary`, always last: `complete`, and how many `hosts` were scanned, were
+   `responsive`, or did not answer and had a failed probe (`hosts_with_errors`).
+
+Hosts that stayed silent appear only in the summary's count. A missing summary, or
+`complete: false`, means the scan stopped early.
+
+```bash
+jq -r 'select(.type == "device" and .alive) | .ip' scan.jsonl
+```
 
 ## Stability
 

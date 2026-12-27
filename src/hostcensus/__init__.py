@@ -7,7 +7,8 @@ from hostcensus.cli import app
 from hostcensus.models import Device
 from hostcensus.output import print_results, save_csv, save_json
 from hostcensus.scan_settings import HOSTCENSUS_VERSION
-from hostcensus.scanner import NetworkScanner, validate_target
+from hostcensus.scanner import NetworkScanner
+from hostcensus.targets import validate_target
 
 __version__ = HOSTCENSUS_VERSION
 __all__ = [

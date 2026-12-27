@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from hostcensus.config import ConfigError
-from hostcensus.scanner import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, MAX_CONCURRENCY, MAX_HOSTS
+from hostcensus.scanner import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, MAX_CONCURRENCY
+from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS
 
 type IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 type ProfileSettings = dict[str, Any]
@@ -29,6 +30,8 @@ class Profile:
     services: str | None = None
     ports: str | None = None
     exclusions: list[str] = field(default_factory=list)
+    max_rate: float | None = None
+    reverse_dns: bool = True
 
     def __post_init__(self) -> None:
         if not isinstance(self.network, str) or "%" in self.network:
@@ -47,8 +50,16 @@ class Profile:
             raise ConfigError("profile timeout must be finite and at least 0.05 seconds")
         if type(self.concurrency) is not int or not 1 <= self.concurrency <= MAX_CONCURRENCY:
             raise ConfigError(f"profile concurrency must be from 1 to {MAX_CONCURRENCY}")
-        if type(self.max_hosts) is not int or not 1 <= self.max_hosts <= MAX_HOSTS:
-            raise ConfigError(f"profile max_hosts must be from 1 to {MAX_HOSTS}")
+        if type(self.max_hosts) is not int or not 1 <= self.max_hosts <= MAX_STREAM_HOSTS:
+            raise ConfigError(f"profile max_hosts must be from 1 to {MAX_STREAM_HOSTS}")
+        if self.max_rate is not None and (
+            type(self.max_rate) not in (int, float)
+            or not math.isfinite(self.max_rate)
+            or self.max_rate <= 0
+        ):
+            raise ConfigError("profile max_rate must be a positive number")
+        if type(self.reverse_dns) is not bool:
+            raise ConfigError("profile reverse_dns must be true or false")
         for value in (self.services, self.ports):
             if value is not None and not isinstance(value, str):
                 raise ConfigError("profile services and ports must be comma-separated strings")

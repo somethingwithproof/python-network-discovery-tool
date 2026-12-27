@@ -168,7 +168,7 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 | --- | --- |
 | `NETWORK` | CIDR, IP, or hostname; optional with `--profile`. IPv6 scope identifiers are rejected. |
 | `-o, --output PATH` | Write a report. The format follows the extension (`.json`, `.csv`); other extensions fall back to JSON. |
-| `-f, --format json\|csv\|kadupul\|auto` | Force the report format. Without `--output`, `json` writes to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
+| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` writes each host as it finishes; see [Large networks](#large-networks). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
 | `-v, --verbose` | Debug logging. |
 | `-q, --quiet` | Suppress results, progress and informational logs; warnings and errors still appear on stderr. |
 | `--backend asyncio\|nmap` | Host discovery. `asyncio` (default) probes the service ports directly; `nmap` runs an nmap ping sweep first and needs the `nmap` executable on `PATH`. |
@@ -178,7 +178,9 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 | `--config PATH` | TOML service definitions and optional named `[profiles]` settings. |
 | `--profile NAME` | Use a named profile; defaults to `hostcensus.toml` when `--config` is omitted. |
 | `--exclude IP/CIDR` | Add an exclusion; repeat as needed. An excluded IPv4 host also excludes the IPv6 addresses that reach it: IPv4-mapped (`::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`) and 6to4. IPv4-mapped targets and exclusions are treated as the IPv4 addresses they denote. |
-| `--max-hosts N` | Address limit checked before exclusions (default/hard maximum 65,536). |
+| `--max-hosts N` | Address limit checked before exclusions (default 65,536; up to 16,777,216 with `--format jsonl`). |
+| `--max-rate N` | Start at most N probes per second (default: no limit). |
+| `--dns`, `--no-dns` | Look up the DNS name of each host that answers (default: on). |
 | `--history PATH` | Record the completed scan in an opt-in SQLite history database. |
 | `--services NAMES` | Comma list of service names to check, in that order (default: all). |
 | `--ports SPEC` | Comma list of `NAME=PORT` (move a service) or `PORT` (add a plain TCP check named `tcp-PORT`). |
@@ -211,7 +213,31 @@ Banner text is reduced to printable characters and capped at 256 characters befo
 
 ### Limits
 
-One run accepts at most 65,536 addresses, 64 services, and 524,288 probes (hosts times services); larger requests exit with code 2 before anything is sent. `--concurrency` is capped at 4096 sockets. Each probe has a hard deadline of four times its own budget. Connect probes (`tcp`, `ssh`, `mysql`, `http`) use 0.3 seconds unless that service sets `timeout`. SNMP and HTTPS use `--timeout` (default 1.0) when they do not set one. A probe that hits the deadline is reported as `unknown` with "probe timed out" in `errors`. Local socket failures (for example running out of file descriptors) are also `unknown` with the error recorded; they never count as a filtered port or a down host. Before probing, hostcensus raises the open-file soft limit toward the hard limit to fit `--concurrency` plus 64 descriptors; when it cannot, the `open files` preflight check fails and `scan` exits 1 before sending traffic. Nmap discovery uses a 30-second host timeout. A prefix is passed to nmap in CIDR form, and a sweep fails with exit 1 when nmap reports fewer addresses than it was given (for example a name it cannot resolve) rather than marking hosts down. A hostname target is resolved once and nmap is given that address, so discovery and the probes reach the same machine. A full prefix is one nmap process whose subprocess deadline is 35 seconds for every 256 addresses, rounded up. Sweeps with exclusions use batches of 256 hosts and a 35-second deadline for each batch. Worker creation is bounded independently of range size. Reverse DNS and hostname resolution have a separate two-second deadline; a resolver call that never returns is abandoned on its own thread, so it cannot keep hostcensus running past these limits. At most 16 lookups run at once, and an abandoned call keeps its slot until it returns, so the number of stuck threads stays bounded; if all 16 hang, later lookups queue for a slot outside the two-second deadline (which starts once a slot is free) until `--deadline` stops the scan. `NetworkScanner` used as a library without a `deadline` can wait for such a slot indefinitely. `--deadline` (default one hour) bounds the whole run on top of these.
+One run accepts at most 65,536 addresses, 64 services, and 524,288 probes (hosts times services), or 16,777,216 addresses and 268,435,456 probes with `--format jsonl`; larger requests exit with code 2 before anything is sent. `--concurrency` is capped at 4096 sockets. Each probe has a hard deadline of four times its own budget. Connect probes (`tcp`, `ssh`, `mysql`, `http`) use 0.3 seconds unless that service sets `timeout`. SNMP and HTTPS use `--timeout` (default 1.0) when they do not set one. A probe that hits the deadline is reported as `unknown` with "probe timed out" in `errors`. Local socket failures (for example running out of file descriptors) are also `unknown` with the error recorded; they never count as a filtered port or a down host. Before probing, hostcensus raises the open-file soft limit toward the hard limit to fit `--concurrency` plus 64 descriptors; when it cannot, the `open files` preflight check fails and `scan` exits 1 before sending traffic. Nmap discovery uses a 30-second host timeout. A prefix is passed to nmap in CIDR form, and a sweep fails with exit 1 when nmap reports fewer addresses than it was given (for example a name it cannot resolve) rather than marking hosts down. A hostname target is resolved once and nmap is given that address, so discovery and the probes reach the same machine. A full prefix is one nmap process whose subprocess deadline is 35 seconds for every 256 addresses, rounded up. Sweeps with exclusions use batches of 256 hosts and a 35-second deadline for each batch. Worker creation is bounded independently of range size. Reverse DNS and hostname resolution have a separate two-second deadline; a resolver call that never returns is abandoned on its own thread, so it cannot keep hostcensus running past these limits. At most 16 lookups run at once, and an abandoned call keeps its slot until it returns, so the number of stuck threads stays bounded; if all 16 hang, later lookups queue for a slot outside the two-second deadline (which starts once a slot is free) until `--deadline` stops the scan. `NetworkScanner` used as a library without a `deadline` can wait for such a slot indefinitely. `--deadline` (default one hour) bounds the whole run on top of these.
+
+### Large networks
+
+Most formats hold every result until the scan ends, so they stop at 65,536 addresses.
+`--format jsonl` writes each host as it finishes and keeps none of them, so it accepts
+networks up to an IPv4 `/8`:
+
+```bash
+hostcensus scan 10.0.0.0/12 --max-hosts 1048576 --concurrency 2048 \
+  --max-rate 5000 --no-dns --deadline 14400 --format jsonl -o scan.jsonl
+```
+
+The first line describes the scan, each host has a line of its own, and the last line
+is a summary. Hosts that never answered are counted in the summary and have no line.
+`diff` and `export` read the file directly. A file without a complete summary comes
+from a scan that stopped early, and they refuse it unless you pass `--allow-partial`.
+
+- `--max-rate` limits how many probes start each second. Use it to stay within what
+  firewalls and connection-tracking tables on the path can handle. It does not limit
+  the sweep that nmap runs with `--backend nmap`.
+- `--no-dns` skips reverse lookups. At most 16 run at once and each can wait 2 seconds,
+  so on a large network they can take longer than the probes.
+- `--deadline` defaults to one hour. Raise it for a scan that needs longer.
+- `jsonl` cannot be combined with `--history` or `--save-snapshot`.
 
 ### Configuring services
 
@@ -260,7 +286,7 @@ hostcensus scan --profile office --config hostcensus.toml -o report.json
 start with the same plan.
 
 Profiles accept `network`, `exclusions`, `services`, `ports`, `backend`, `timeout`,
-`concurrency`, and `max_hosts`. `services` and `ports` use the existing comma-list
+`concurrency`, `max_hosts`, `max_rate`, and `reverse_dns`. `services` and `ports` use the existing comma-list
 syntax. Explicit CLI options override profile settings; repeated `--exclude`
 options add to profile exclusions. An explicit network with `--profile` must be
 contained in that profile's IP/CIDR scope. Hostnames remain supported for direct

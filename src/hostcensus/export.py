@@ -22,7 +22,7 @@ from typing import Any
 from hostcensus.output import write_text
 from hostcensus.probes import AUTH_PROTOCOLS, PRIV_PROTOCOLS, clean
 from hostcensus.scan_settings import HOSTCENSUS_VERSION
-from hostcensus.scanner import validate_target
+from hostcensus.targets import validate_target
 
 # add_device.php checks the SNMP port is from 2 to 65534.
 KADUPUL_PORT_RANGE = range(2, 65535)
