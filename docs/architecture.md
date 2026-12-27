@@ -58,8 +58,21 @@ large range or an unresponsive network cannot make a run grow without bound:
 | Data read from a service | 4 KiB banner lines and MySQL packets, 16 KiB of HTTP headers |
 | Text stored from a service | 256 characters per field, non-printable characters replaced |
 
-The README's Limits section explains how these interact with `--timeout` and
-per-service timeouts.
+How they interact:
+
+- **Timeouts.** Connect-style probes use 0.3 seconds and SNMP and HTTPS use
+  `--timeout`, unless the service sets its own `timeout`.
+- **Oversized requests** exit 2 before anything is sent.
+- **Local failures**, such as running out of file descriptors, are reported as
+  `unknown` with the error. They never count as a filtered port or a down host.
+  Before probing, hostcensus raises the open-file soft limit to fit
+  `--concurrency` plus 64 descriptors; if it cannot, `scan` exits 1.
+- **nmap.** A sweep fails with exit 1 when nmap reports fewer addresses than it
+  was given, rather than marking hosts down.
+- **Name lookups.** A resolver call that never returns is abandoned on its own
+  thread and keeps its slot, so at most 16 threads can be stuck. If all 16 hang,
+  later lookups wait until `--deadline` stops the scan. `NetworkScanner` used as a
+  library without a `deadline` can wait indefinitely.
 
 ## Trust boundaries
 

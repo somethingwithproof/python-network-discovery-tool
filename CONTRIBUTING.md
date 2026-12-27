@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2016-2026 Thomas Vincent <thomasvincent@gmail.com>
 SPDX-License-Identifier: MIT
 -->
 
-# Contributing to Network Discovery Tool
+# Contributing to hostcensus
 
 Contributions are welcome, and they are greatly appreciated! Every little bit helps, and credit will always be given.
 
@@ -31,7 +31,7 @@ Look through the GitHub issues for features. Anything tagged with "feature" is o
 
 ### Write Documentation
 
-Network Discovery Tool could always use more documentation, whether as part of the official docs, in docstrings, or even on the web in blog posts, articles, and such.
+The documentation lives in `docs/`. Build it with `uv run --only-group docs sphinx-build -W docs docs/_build`. The tests check that every documented command is valid.
 
 ### Submit Feedback
 
@@ -70,12 +70,12 @@ The code lives in `src/hostcensus/`; tests live in `tests/`.
 Before you submit a pull request, check that it meets these guidelines:
 
 1. The pull request should include tests.
-2. If the pull request adds functionality, the docs should be updated. Put your new functionality into a function with a docstring, and add the feature to the list in README.md.
+2. If the pull request adds functionality, the docs should be updated. Every option belongs in `docs/cli.md`; the tests check this.
 3. The pull request should work for Python 3.12, 3.13, 3.14, and 3.15. Check the GitHub Actions workflow and make sure that the tests pass for all supported Python versions.
 
 ## Code of Conduct
 
-Please note that the Network Discovery Tool project is released with a Contributor Code of Conduct. By participating in this project you agree to abide by its terms.
+This project has a [code of conduct](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/CODE_OF_CONDUCT.md). By participating you agree to abide by it.
 
 ## Versioning and releases
 

@@ -16,7 +16,7 @@ version:
 
 - **Commands and options**: the `hostcensus` subcommands, their arguments, option
   names, accepted values, defaults and environment variables.
-- **Exit codes**: the meaning of each status in the README's exit-code table.
+- **Exit codes**: the meaning of each status in the [exit-code table](cli.md#exit-codes).
 - **JSON documents**: every document described in [JSON output](json-output.md)
   and its schema in `src/hostcensus/schemas`. Removing or renaming a field, changing
   its type or meaning, or tightening what a schema accepts needs a new document
