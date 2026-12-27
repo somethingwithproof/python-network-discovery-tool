@@ -22,9 +22,11 @@ starts:
    larger than `--max-hosts` is refused first; exclusions are then subtracted
    as ranges, so no address list is built.
 4. **Discover** (optional). With `--discover`, each host first gets five plain
-   connects, and a host that neither accepts nor refuses one is not probed. With `--backend nmap`, one `nmap -sn` process (or
-   one per batch of 256 when there are exclusions) is run directly, without a
-   shell, and its XML is read with a size cap and parsed with defusedxml.
+   connects, and a host that neither accepts nor refuses one is not probed. With
+   `--backend nmap`, one `nmap -sn` process (or one per batch of 256 when there
+   are exclusions or several targets, and one per `/16` of a larger network) is
+   run directly, without a shell, and its XML is read with a size cap and parsed
+   with defusedxml.
 5. **Probe** (`scanner.py`, `probes.py`). A fixed pool of workers takes hosts
    from the list. Each host's probes share a semaphore of `--concurrency` slots.
    Hostname targets are resolved once and every probe connects to that address.
