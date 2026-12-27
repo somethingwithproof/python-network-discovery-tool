@@ -502,6 +502,7 @@ async def test_finished_hosts_are_kept_when_a_later_sweep_fails(monkeypatch):
             raise BackendUnavailableError("nmap failed")
         return set(hosts)
 
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
     monkeypatch.setattr(scanner, "nmap_sweep", sweep)
     written = []
 
@@ -528,6 +529,7 @@ async def test_a_failed_write_stops_before_the_next_sweep(monkeypatch):
         if device.ip == "10.0.255.255":
             raise OSError(28, "No space left on device")
 
+    monkeypatch.setattr(scanner, "_nmap_executable", lambda: "nmap")
     monkeypatch.setattr(scanner, "nmap_sweep", sweep)
     engine = NetworkScanner(services=SSH, backend="nmap", max_hosts=2**17)
     with pytest.raises(OSError, match="No space left"):
