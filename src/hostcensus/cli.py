@@ -629,7 +629,9 @@ def requested_network(options: ScanOptions) -> str | None:
             targets += read_targets(options.targets_file)
         except (OSError, UnicodeDecodeError) as exc:
             raise ValueError(f"cannot read {options.targets_file}: {exc}") from exc
-    return ", ".join(targets) or None
+    # An empty argument, such as an unset shell variable, must not fall back to
+    # the whole profile network.
+    return ", ".join(targets) if targets else None
 
 
 def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
@@ -693,6 +695,8 @@ def plan_checks(options: ScanOptions, plan: ScanPlan) -> PreflightResult:
             tls_ca_file=options.tls_ca_file,
             concurrency=plan.concurrency,
             stream=plan.stream,
+            discover=plan.discover,
+            inputs=(options.targets_file,) if options.targets_file is not None else (),
         )
     except ValueError as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
@@ -772,10 +776,12 @@ def scan_devices(
 
 
 def streams(options: ScanOptions) -> bool:
-    """Whether results are written as they arrive: --format jsonl or a .jsonl file."""
-    if options.output_format != "auto":
-        return options.output_format == "jsonl"
-    return options.output is not None and options.output.suffix.lower() in (".jsonl", ".ndjson")
+    """Whether results are written as they arrive.
+
+    A .jsonl file name alone is not enough: before the format existed, that
+    extension fell back to an ordinary JSON report, and scripts may rely on it.
+    """
+    return options.output_format == "jsonl"
 
 
 def stream_scan(options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | None) -> None:
@@ -1189,45 +1195,15 @@ def profiles(config: Path = typer.Option(DEFAULT_PROFILE_CONFIG, "--config")) ->
 
 
 @app.command()
-def preflight(
-    network: list[str] | None = typer.Argument(None),
-    targets_file: Path | None = typer.Option(None, "--targets-file"),
-    profile: str | None = typer.Option(None, "--profile"),
-    config: Path | None = typer.Option(None, "--config"),
-    backend: Literal["asyncio", "nmap"] | None = typer.Option(None, "--backend"),
-    services: str | None = typer.Option(None, "--services"),
-    ports: str | None = typer.Option(None, "--ports"),
-    exclude: list[str] | None = typer.Option(None, "--exclude"),
-    max_hosts: int | None = typer.Option(None, "--max-hosts", min=1, max=MAX_STREAM_HOSTS),
-    concurrency: int | None = typer.Option(
-        None, "--concurrency", min=1, max=MAX_CONCURRENCY, help="Probes in flight to plan for"
-    ),
-    output: Path | None = typer.Option(None, "--output", "-o"),
-    save_snapshot: Path | None = typer.Option(None, "--save-snapshot"),
-    history: Path | None = typer.Option(None, "--history"),
-    tls_ca_file: Path | None = typer.Option(None, "--tls-ca-file", envvar="HOSTCENSUS_TLS_CA_FILE"),
-) -> None:
-    """Check target limits, backend availability and destinations without scanning."""
-    options = ScanOptions(
-        network=network,
-        targets_file=targets_file,
-        profile=profile,
-        config=config,
-        backend=backend or "asyncio",
-        services=services,
-        ports=ports,
-        exclude=exclude,
-        max_hosts=max_hosts or MAX_HOSTS,
-        concurrency=concurrency or DEFAULT_CONCURRENCY,
-        output=output,
-        save_snapshot=save_snapshot,
-        history=history,
-        tls_ca_file=tls_ca_file,
-    )
-    given = {"backend": backend, "max_hosts": max_hosts, "concurrency": concurrency}
-    result = plan_checks(
-        options, build_plan(options, {name for name, value in given.items() if value is not None})
-    )
+@scan_options
+def preflight(ctx: typer.Context, **values: Any) -> None:
+    """Check target limits, backend availability and destinations without scanning.
+
+    Takes the same options as scan, so any scan command can be checked first.
+    """
+    options = ScanOptions(**values)
+    scan_credentials(ctx, options)
+    result = plan_checks(options, scan_plan(ctx, options))
     typer.echo(json.dumps(result, indent=2))
     if any(check["status"] == "error" for check in result["checks"]):
         raise typer.Exit(1)
