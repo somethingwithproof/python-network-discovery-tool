@@ -11,6 +11,7 @@ extensions = ["myst_parser"]
 exclude_patterns = ["_build", "i18n", "release-process.md"]
 myst_heading_anchors = 3
 
+html_baseurl = "https://somethingwithproof.github.io/python-network-discovery-tool/"
 html_theme = "furo"
 html_title = "hostcensus"
 html_theme_options = {
