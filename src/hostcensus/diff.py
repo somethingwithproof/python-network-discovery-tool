@@ -55,8 +55,8 @@ LEGACY_PORTS = {"ssh": (22, "tcp"), "snmp": (161, "udp"), "mysql": (3306, "tcp")
 Port = tuple[int, str]
 # A probed port that answered closed or filtered; snapshots keep only open and unknown.
 NOT_OPEN = "not-open"
-# Shown for a blank version: the port was open but the probe read no version, so
-# the row does not claim that the software changed.
+# Shown for a blank version: none was recorded for that scan, so the row does not
+# claim that the software changed.
 NO_VERSION = "not reported"
 # (before, after) service versions of one port.
 Versions = tuple[str, str]

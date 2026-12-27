@@ -725,5 +725,5 @@ def test_cli_diff_says_when_an_open_port_reported_no_version(tmp_path, before, a
 
     result = runner.invoke(cli.app, ["diff", str(old), str(new)], env={"COLUMNS": "120"})
 
-    assert result.exit_code == 3  # a failed read is never "no change"
+    assert result.exit_code == 3  # a failed read in one scan is not "no change"
     assert detail in result.output
