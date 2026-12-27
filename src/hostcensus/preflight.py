@@ -101,11 +101,6 @@ def check_plan(
             f"--max-hosts above {MAX_HOSTS} needs --format jsonl, which does not hold "
             "every result in memory"
         )
-    if stream and (history is not None or len(destinations) > 1):
-        raise ValueError(
-            "--format jsonl cannot be combined with --history or --save-snapshot; "
-            "`hostcensus diff` reads the jsonl file directly"
-        )
     if discover and backend == "nmap":
         raise ValueError("the nmap backend already discovers hosts; drop --discover")
     host_count = len(TargetSet.parse(network, max_hosts, exclusions))

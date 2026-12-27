@@ -7,7 +7,9 @@ import asyncio
 import errno
 import io
 import ipaddress
+import itertools
 import json
+import threading
 import time
 
 import pytest
@@ -378,3 +380,81 @@ def test_stream_missing_a_device_line_is_refused(drop):
     lines = [line for line in text.splitlines(keepends=True) if f'"{drop}"' not in line]
     with pytest.raises(ValueError, match="do not match"):
         stream_document("".join(lines))
+
+
+def test_jsonl_to_stdout_refuses_a_snapshot_it_would_not_write(tmp_path):
+    snapshot = tmp_path / "s.json"
+    args = ["scan", "127.0.0.1", "-f", "jsonl", "--save-snapshot", str(snapshot)]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 2
+    assert "cannot be combined" in result.stderr
+
+
+def test_reformatted_stream_is_refused(tmp_path):
+    path = tmp_path / "s.json"
+    document = {"format": "hostcensus-stream", "version": 1, "services": [], "devices": []}
+    path.write_text(json.dumps(document, indent=2))
+    with pytest.raises(SnapshotError, match="one JSON object per line"):
+        load_inventory(path)
+
+
+def test_text_after_the_summary_is_refused_with_or_without_a_newline():
+    handle = io.StringIO()
+    StreamWriter(handle, "10.0.0.0/30", (), timeout=1.0, backend="asyncio").finish(complete=True)
+    for tail in ('{"type": "dev', '{"type": "dev\n'):
+        with pytest.raises(ValueError):
+            stream_document(handle.getvalue() + tail)
+
+
+async def test_a_stalled_loop_does_not_end_in_a_burst():
+    limiter = scanner.RateLimiter(20)
+    starts = []
+
+    async def start():
+        await limiter.wait()
+        starts.append(time.monotonic())
+
+    async with asyncio.TaskGroup() as tg:
+        for _ in range(5):
+            tg.create_task(start())
+        await asyncio.sleep(0.01)
+        time.sleep(0.2)
+    gaps = [b - a for a, b in itertools.pairwise(starts)]
+    assert min(gaps) > 0.03
+
+
+async def test_the_rate_limit_covers_a_single_host(monkeypatch):
+    async def probe(host, port, ctx):
+        return scanner.ProbeResult("closed")
+
+    monkeypatch.setitem(scanner.PROBES, "tcp", (probe, "tcp"))
+    services = [scanner.ServiceSpec(f"tcp-{p}", p) for p in (1, 2, 3)]
+    engine = NetworkScanner(services=services, max_rate=20, reverse_dns=False)
+    began = time.monotonic()
+    await engine.scan_device("127.0.0.1")
+    assert time.monotonic() - began >= 0.09
+
+
+async def test_a_blocked_reader_does_not_stop_the_deadline(monkeypatch):
+    fake_scan(monkeypatch)
+    released = threading.Event()
+    written, stopped = [], []
+
+    def emit(device):
+        released.wait(5)
+        written.append(device.ip)
+
+    async def watch():
+        await asyncio.sleep(0.4)
+        stopped.append(len(written))
+        released.set()
+
+    engine = NetworkScanner(services=SSH, deadline=0.2)
+    watcher = asyncio.create_task(watch())
+    with pytest.raises(ScanDeadlineError):
+        await engine.stream_network("10.0.0.0/20", emit)
+    await watcher
+    # The loop kept running while the reader was stuck, and no finished host was lost.
+    assert stopped == [0]
+    assert written
+    assert len(written) == len(set(written))
