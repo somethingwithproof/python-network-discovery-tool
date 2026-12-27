@@ -19,7 +19,7 @@ changed since the last scan.
 - Runs as an ordinary user on Linux and macOS with Python 3.12 to 3.15.
 
 It is not a replacement for nmap; see
-[how they compare](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/nmap.md).
+[how they compare](https://somethingwithproof.github.io/python-network-discovery-tool/nmap.html).
 
 ## Install
 
@@ -42,11 +42,13 @@ on it. Scan only networks that you administer or have permission to test.
 
 ## Documentation
 
-- [Quick start](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/quick-start.md)
-- [User guide](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/user-guide.md)
-- [Command reference](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/cli.md)
-- [Troubleshooting](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/troubleshooting.md)
-- [Moving from netprobe](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/migrating.md)
+The full documentation is at <https://somethingwithproof.github.io/python-network-discovery-tool/>.
+
+- [Quick start](https://somethingwithproof.github.io/python-network-discovery-tool/quick-start.html)
+- [User guide](https://somethingwithproof.github.io/python-network-discovery-tool/user-guide.html)
+- [Command reference](https://somethingwithproof.github.io/python-network-discovery-tool/cli.html)
+- [Troubleshooting](https://somethingwithproof.github.io/python-network-discovery-tool/troubleshooting.html)
+- [Moving from netprobe](https://somethingwithproof.github.io/python-network-discovery-tool/migrating.html)
 - [Translated READMEs](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/i18n/README.md)
 
 ## Project
@@ -54,6 +56,6 @@ on it. Scan only networks that you administer or have permission to test.
 [Contributing](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/CONTRIBUTING.md) ·
 [Security policy](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/SECURITY.md) ·
 [Changelog](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/CHANGES.md) ·
-[Versioning and releases](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/docs/releasing.md)
+[Versioning and releases](https://somethingwithproof.github.io/python-network-discovery-tool/releasing.html)
 
 hostcensus is released under the [MIT License](https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/LICENSE).

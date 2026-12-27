@@ -82,7 +82,7 @@ netprobe = "hostcensus.compat:legacy_main"
 [project.urls]
 Homepage = "https://github.com/somethingwithproof/python-network-discovery-tool"
 Repository = "https://github.com/somethingwithproof/python-network-discovery-tool"
-Documentation = "https://github.com/somethingwithproof/python-network-discovery-tool/tree/main/docs"
+Documentation = "https://somethingwithproof.github.io/python-network-discovery-tool/"
 Issues = "https://github.com/somethingwithproof/python-network-discovery-tool/issues"
 
 [tool.ruff]
