@@ -710,3 +710,20 @@ def test_report_with_non_boolean_complete_is_malformed(tmp_path):
 
     with pytest.raises(SnapshotError, match="complete must be a boolean"):
         load_inventory(path)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "detail"),
+    [
+        ("OpenSSH_10.0", "", "OpenSSH_10.0 -> not reported"),
+        ("", "OpenSSH_10.0", "not reported -> OpenSSH_10.0"),
+    ],
+)
+def test_cli_diff_says_when_an_open_port_reported_no_version(tmp_path, before, after, detail):
+    old = snap(tmp_path, "old.json", [host("10.0.0.1", ("ssh", 22, "tcp", before))])
+    new = snap(tmp_path, "new.json", [host("10.0.0.1", ("ssh", 22, "tcp", after))])
+
+    result = runner.invoke(cli.app, ["diff", str(old), str(new)], env={"COLUMNS": "120"})
+
+    assert result.exit_code == 3  # a failed read is never "no change"
+    assert detail in result.output

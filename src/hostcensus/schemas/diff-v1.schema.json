@@ -64,6 +64,7 @@
     },
     "version_changes": {
       "type": "array",
+      "description": "Open ports whose version text differs. An empty `version` or `old_version` means the probe read no version in that scan, not that the software changed.",
       "items": {
         "$ref": "#/$defs/change"
       }
