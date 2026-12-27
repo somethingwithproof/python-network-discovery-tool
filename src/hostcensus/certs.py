@@ -110,6 +110,8 @@ def check_certificates(
         hostname = clean(str(device.get("hostname", "")))
         for service in device.get("services") or ():
             _check_service(report, ip, hostname, service, https_ports, now, limit)
+    if not https_ports and not report.checked and not report.unconfirmed:
+        raise ValueError(f"{source}: the scan did not check HTTPS")
     report.findings.sort(key=lambda f: (f.not_after or "0", host_sort_key(f.ip), f.port))
     report.unconfirmed.sort(key=lambda f: (host_sort_key(f.ip), f.port))
     return report
@@ -156,6 +158,9 @@ def _check_service(
 
 
 def print_certificates(report: CertReport, console: Console) -> None:
+    if report.clear and not report.checked:
+        console.print("[yellow]No HTTPS certificates in this scan[/yellow]")
+        return
     if report.clear:
         console.print(
             f"[green]{report.checked} certificates checked, none need attention "

@@ -261,6 +261,20 @@ _GREETINGS = (
 )
 
 
+# Parts of a greeting that differ on every connection: the time, a POP3 APOP
+# challenge, and session IDs. Left in the version, they would look like a change
+# to the service in every comparison.
+_VOLATILE = re.compile(
+    r"[;,]?\s*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? \d{1,2} [A-Z][a-z]{2} \d{4}.*"
+    r"|\s*<[^>]*>"
+    r"|\s*(?<!\S)(?=\S*\d)[\w.-]{20,}(?!\S)"
+)
+
+
+def _stable(software: str) -> str:
+    return _VOLATILE.sub("", software).strip()
+
+
 def parse_greeting(line: bytes) -> Details:
     """Name the protocol and software in a server's first line, keeping the line itself."""
     text = clean(line)
@@ -268,7 +282,10 @@ def parse_greeting(line: bytes) -> Details:
         return {}
     for protocol, pattern in _GREETINGS:
         if match := pattern.match(text):
-            return {"protocol": protocol, **match.groupdict(), "banner": text}
+            found = match.groupdict()
+            if protocol != "ssh":  # RFC 4253 leaves no room for a time or an ID
+                found["software"] = _stable(found["software"])
+            return {"protocol": protocol, **found, "banner": text}
     return {"banner": text}
 
 
@@ -280,7 +297,7 @@ def parse_smtp_greeting(line: bytes) -> Details:
     host, _, software = text[4:].partition(" ")
     if not host:
         return {}
-    return {"host": host, "software": software.strip()}
+    return {"host": host, "software": _stable(software), "banner": text}
 
 
 async def _first_line(

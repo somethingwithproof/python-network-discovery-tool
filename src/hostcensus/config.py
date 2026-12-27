@@ -41,6 +41,10 @@ DEFAULT_SERVICES: tuple[ServiceSpec, ...] = (
     _spec("https", 443, "https"),
 )
 
+# A service with one of these names was a plain connect check before the probe
+# existed, and stays one unless the file asks for the probe.
+EXPLICIT_PROBES = frozenset({"smtp", "banner"})
+
 # Known by name to --services and --ports but left out of the default scan.
 OPTIONAL_SERVICES: tuple[ServiceSpec, ...] = (
     _spec("smtp", 25, "smtp"),
@@ -100,7 +104,8 @@ def load_services(path: Path) -> tuple[ServiceSpec, ...]:
         probe = "ssh"
 
     A service named like a built-in replaces it; `probe` defaults to the
-    service name when that is a known probe, else "tcp".
+    service name when that is a known probe, else "tcp". The probes in
+    EXPLICIT_PROBES must be named.
     """
     try:
         document = tomllib.loads(path.read_text())
@@ -120,7 +125,7 @@ def load_services(path: Path) -> tuple[ServiceSpec, ...]:
         unknown = set(entry) - {"port", "probe", "timeout"}
         if unknown:
             raise ConfigError(f"{where}: unknown keys {sorted(unknown)}")
-        probe = entry.get("probe", name if name in PROBES else "tcp")
+        probe = entry.get("probe", name if name in PROBES.keys() - EXPLICIT_PROBES else "tcp")
         if probe not in PROBES:
             raise ConfigError(f"{where}: unknown probe {probe!r} (known: {', '.join(PROBES)})")
         timeout = _check_timeout(entry["timeout"], where) if "timeout" in entry else None
