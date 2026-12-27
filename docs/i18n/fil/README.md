@@ -52,7 +52,7 @@ mga keyword-only slotted profile at structured async cleanup habang pinapanatili
 bersyon ng runtime. Tingnan ang [Pagbe-bersyon at mga release](../../../docs/releasing.md) para sa SemVer
 compatibility contract at proseso ng pag-release sa GitHub. Inilalarawan ng release badge ang
 mga nai-publish na artifact, hindi ang checkout: ang pinakabagong nai-publish na tag ay kasalukuyang
-`v0.3.0`, habang ang checkout na ito ay gumagamit ng bersyon ng package na `3.x`. Mag-install mula sa checkout
+`v3.1.1`, habang ang checkout na ito ay gumagamit ng bersyon ng package na `3.x`. Mag-install mula sa checkout
 upang magamit ang mga feature ng imbentaryo na nakadokumento rito.
 
 Magsimula sa [pag-install](#install), pagkatapos ay [mga profile at history](#inventory-profiles-preflight-and-local-history).

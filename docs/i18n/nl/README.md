@@ -52,7 +52,7 @@ keyword-only slotted profielen en gestructureerde async-opruiming met behoud van
 runtimeversies. Zie [Versiebeheer en releases](../../../docs/releasing.md) voor het SemVer-compatibiliteitscontract
 en het GitHub-releaseproces. De releasebadge beschrijft gepubliceerde
 artefacten, niet deze checkout: de laatst gepubliceerde tag is momenteel
-`v0.3.0`, terwijl deze checkout pakketversie `3.x` gebruikt. Installeer vanuit deze checkout
+`v3.1.1`, terwijl deze checkout pakketversie `3.x` gebruikt. Installeer vanuit deze checkout
 om de hier gedocumenteerde inventarisatiefuncties te gebruiken.
 
 Begin met [installatie](#install) en daarna [profielen en geschiedenis](#inventory-profiles-preflight-and-local-history).

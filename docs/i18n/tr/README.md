@@ -51,7 +51,7 @@ enteegrasyon laboratuvarını kapsar. Kod, bu çalışma zamanı sürümlerini k
 tiplendirilmiş ön kontrol sonuçları, yalnızca anahtar sözcük argümanlı slot tabanlı profiller ve
 yapılandırılmış async temizleme kullanır. SemVer uyumluluk sözleşmesi ve GitHub sürüm süreci için
 [Sürümleme ve yayınlar](../../../docs/releasing.md) belgesine bakın. Sürüm rozeti mevcut çalışma kopyasını değil
-yayımlanan yapıları açıklar: şu anda en son yayımlanan etiket `v0.3.0` iken bu çalışma kopyası
+yayımlanan yapıları açıklar: şu anda en son yayımlanan etiket `v3.1.1` iken bu çalışma kopyası
 `3.x` paket sürümünü kullanır. Burada belgelenen envanter özelliklerini kullanmak için çalışma
 kopyasından kurulum yapın.
 

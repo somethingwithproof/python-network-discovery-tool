@@ -52,7 +52,7 @@ gegleufde profiele met slegs-sleutelwoord-parameters en gestruktureerde async-sk
 looptydweergawes behoue bly. Sien [Weergawebeheer en vrystellings](../../../docs/releasing.md) vir die SemVer-
 versoenbaarheidskontrak en GitHub-vrystellingsproses. Die vrystellingskenteken beskryf
 gepubliseerde artefakte, nie die werkskopie nie: die jongste gepubliseerde merker is tans
-`v0.3.0`, terwyl hierdie werkskopie pakketweergawe `3.x` gebruik. Installeer vanaf die werkskopie
+`v3.1.1`, terwyl hierdie werkskopie pakketweergawe `3.x` gebruik. Installeer vanaf die werkskopie
 om die inventarisfunksies wat hier gedokumenteer word, te gebruik.
 
 Begin met [installasie](#install), dan [profiele en geskiedenis](#inventory-profiles-preflight-and-local-history).
