@@ -52,7 +52,7 @@ perfiles con slots y argumentos solo de palabra clave, y limpieza asíncrona est
 versiones de ejecución. Consulta [Versionado y publicaciones](../../../docs/releasing.md) para ver el contrato de compatibilidad SemVer
 y el proceso de publicación en GitHub. La insignia de publicación describe los
 artefactos publicados, no la copia local: la última etiqueta publicada es actualmente
-`v0.3.0`, mientras que esta copia local usa la versión de paquete `3.x`. Instala desde la copia local
+`v3.1.1`, mientras que esta copia local usa la versión de paquete `3.x`. Instala desde la copia local
 para usar las funciones de inventario aquí documentadas.
 
 Comienza con la [instalación](#install) y luego revisa [perfiles e historial](#inventory-profiles-preflight-and-local-history).

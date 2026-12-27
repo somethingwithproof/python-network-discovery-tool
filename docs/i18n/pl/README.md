@@ -52,7 +52,7 @@ profile ze slotami i parametrami wyłącznie nazwanymi oraz ustrukturyzowane czy
 wersjami środowiska uruchomieniowego. Zobacz [Wersjonowanie i wydania](../../../docs/releasing.md), aby zapoznać się z kontraktem zgodności SemVer
 oraz procesem wydań w serwisie GitHub. Odznaka wydania opisuje
 opublikowane artefakty, a nie bieżącą kopię roboczą repozytorium: najnowszy opublikowany tag to obecnie
-`v0.3.0`, podczas gdy ta kopia robocza używa wersji pakietu `3.x`. Zainstaluj pakiet z tej kopii roboczej,
+`v3.1.1`, podczas gdy ta kopia robocza używa wersji pakietu `3.x`. Zainstaluj pakiet z tej kopii roboczej,
 aby korzystać z opisanych tutaj funkcji inwentaryzacji.
 
 Zacznij od [instalacji](#install), a następnie przejdź do [profili i historii](#inventory-profiles-preflight-and-local-history).

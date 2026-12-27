@@ -51,7 +51,7 @@ elawulwayo. Ikhodi isebenzisa ama-type alias esimanje, imiphumela yokuhlola kwan
 amaphrofaili ane-slot asebenzisa ama-keyword kuphela, nokuhlanza kwe-async okuhlelekile ngenkathi igcina lezo
 zinguqulo zokusebenza. Bona [Ukuhlelwa kwezinguqulo nokukhishwa](../../../docs/releasing.md) ukuze uthole isivumelwano sokuhambisana kwe-SemVer
 nenqubo yokukhishwa ku-GitHub. Ibheji yokukhishwa ichaza ama-artifact ashicilelwe, hhayi le khophi yekhodi (checkout): ithegi yakamuva eshicilelwe okwamanje ithi
-`v0.3.0`, kanti le khophi isebenzisa inguqulo yephakheji ethi `3.x`. Faka usuka kule khophi
+`v3.1.1`, kanti le khophi isebenzisa inguqulo yephakheji ethi `3.x`. Faka usuka kule khophi
 ukuze usebenzise izici zohlu ezibhalwe lapha.
 
 Qala ngokuthi [ukufaka](#install), bese ulandela ngokuthi [amaphrofaili nomlando](#inventory-profiles-preflight-and-local-history).

@@ -52,7 +52,7 @@ tí a ń ṣàkóso. Kóòdù náà ń lo àwọn orúkọ-ìrú òde-òní, àw
 ẹ̀dà àṣẹ-ìṣiṣẹ́ wọ̀nyẹn mọ́. Wo [Ìṣàkóso ẹ̀dà àti àwọn ìtújáde](../../../docs/releasing.md) fún àdéhùn ìbámu SemVer
 àti ìlànà ìtújáde GitHub. Àmì ìtújáde ń ṣàpèjúwe
 àwọn ohun-ìtújáde tí a tẹ̀ jáde, kì í ṣe ẹ̀dà ibi-iṣẹ́ yìí: àmì ìtújáde tí ó ṣẹ̀ṣẹ̀ jáde lọ́wọ́lọ́wọ́ jẹ́
-`v0.3.0`, nígbà tí ẹ̀dà ibi-iṣẹ́ yìí ń lo ẹ̀dà páákì `3.x`. Fi sórí ẹ̀rọ láti inú ẹ̀dà ibi-iṣẹ́ yìí
+`v3.1.1`, nígbà tí ẹ̀dà ibi-iṣẹ́ yìí ń lo ẹ̀dà páákì `3.x`. Fi sórí ẹ̀rọ láti inú ẹ̀dà ibi-iṣẹ́ yìí
 láti lo àwọn ẹ̀yà àkọsílẹ̀ iṣẹ́ tí a ṣàlàyé níbí.
 
 Bẹ̀rẹ̀ pẹ̀lú [ìfisórí ẹ̀rọ](#install), lẹ́yìn náà [àwọn profáìlì àti ìtàn](#inventory-profiles-preflight-and-local-history).

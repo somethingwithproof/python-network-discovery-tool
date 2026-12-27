@@ -52,7 +52,7 @@ profili con slot solo keyword-only e pulizia asincrona strutturata mantenendo il
 versioni di runtime. Consulta [Versioning e rilasci](../../../docs/releasing.md) per il contratto di
 compatibilità SemVer e il processo di rilascio su GitHub. Il badge del rilascio descrive
 gli artefatti pubblicati, non il checkout: il tag pubblicato più recente è attualmente
-`v0.3.0`, mentre questo checkout usa la versione del pacchetto `3.x`. Installa dal checkout
+`v3.1.1`, mentre questo checkout usa la versione del pacchetto `3.x`. Installa dal checkout
 per utilizzare le funzionalità di inventario documentate qui.
 
 Inizia con [l'installazione](#install), poi passa a [profili e cronologia](#inventory-profiles-preflight-and-local-history).

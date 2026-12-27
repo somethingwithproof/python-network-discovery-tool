@@ -9,8 +9,7 @@ SPDX-License-Identifier: MIT
 
 Security fixes target the current `main` branch and the latest published release
 when the affected code is present there. Older releases are not maintained.
-The current packaged implementation is 3.0.0; the last published legacy release is
-v0.3.0. Use the checkout for current inventory features and security fixes.
+The 3.x releases replace the legacy v0.3.0, which no longer receives fixes.
 
 ## Report a vulnerability
 

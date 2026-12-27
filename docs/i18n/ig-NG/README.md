@@ -52,7 +52,7 @@ profaịlụ nwere oghere nke naanị mkpụrụokwu igodo na nhicha async a haz
 ụdị oge ọrụ ndị ahụ. Hụ [Ntụnye ụdị na ntọhapụ](../../../docs/releasing.md) maka nkwekọrịta ndakọrịta
 SemVer na usoro ntọhapụ GitHub. Akara ntọhapụ na-akọwa
 ihe ndị e bipụtara, ọ bụghị checkout a: mkpado kachasị ọhụrụ e bipụtara ugbu a bụ
-`v0.3.0`, ebe checkout a na-eji ụdị ngwugwu `3.x`. Wụnye site na checkout a
+`v3.1.1`, ebe checkout a na-eji ụdị ngwugwu `3.x`. Wụnye site na checkout a
 ka i wee jiri atụmatụ ndepụta a kọwara ebe a.
 
 Malite na [nwụnye](#install), mesịa [profaịlụ na akụkọ ihe mere eme](#inventory-profiles-preflight-and-local-history).

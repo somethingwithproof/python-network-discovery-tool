@@ -52,7 +52,7 @@ tsarin bincike masu rami na kalmar maɓalli kawai da tsaftacewar async mai tsari
 sigogin aiki. Duba [Sigogi da fitarwa](../../../docs/releasing.md) don yarjejeniyar dacewar SemVer
 da tsarin fitarwa na GitHub. Alamar fitarwa tana bayyana
 kayan da aka buga ne, ba kwafin ajiya ba: alamar da aka buga ta ƙarshe a halin yanzu ita ce
-`v0.3.0`, yayin da wannan kwafin ke amfani da sigar fakiti `3.x`. Shigar daga kwafin ajiyar
+`v3.1.1`, yayin da wannan kwafin ke amfani da sigar fakiti `3.x`. Shigar daga kwafin ajiyar
 don amfani da fasalullukan lissafi da aka rubuta a nan.
 
 Fara da [shigarwa](#install), sannan [tsarin bincike da tarihi](#inventory-profiles-preflight-and-local-history).

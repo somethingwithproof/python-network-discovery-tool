@@ -52,7 +52,7 @@ wasifu wa neno-msingi pekee wenye nafasi maalum na usafishaji wa async uliopangw
 matoleo hayo ya utekelezaji. Tazama [Upangaji wa matoleo na utoaji](../../../docs/releasing.md) kwa mkataba wa uoanifu
 wa SemVer na mchakato wa toleo la GitHub. Beji ya toleo inaelezea
 vizalia vilivyochapishwa, si nakala ya sasa ya msimbo: lebo ya hivi karibuni iliyochapishwa kwa sasa ni
-`v0.3.0`, ilhali nakala hii ya msimbo inatumia toleo la kifurushi `3.x`. Sakinisha kutoka kwenye nakala hii ya msimbo
+`v3.1.1`, ilhali nakala hii ya msimbo inatumia toleo la kifurushi `3.x`. Sakinisha kutoka kwenye nakala hii ya msimbo
 ili kutumia vipengele vya orodha vilivyoandikwa hapa.
 
 Anza na [usakinishaji](#install), kisha [wasifu na historia](#inventory-profiles-preflight-and-local-history).

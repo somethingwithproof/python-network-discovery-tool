@@ -52,7 +52,7 @@ perfis com slots somente por palavra-chave e limpeza assíncrona estruturada, ma
 versões do runtime. Consulte [Versionamento e lançamentos](../../../docs/releasing.md) para o contrato de
 compatibilidade SemVer e o processo de release no GitHub. O badge de release descreve
 artefatos publicados, não o checkout: a tag publicada mais recente é atualmente
-`v0.3.0`, enquanto este checkout usa a versão de pacote `3.x`. Instale a partir do checkout
+`v3.1.1`, enquanto este checkout usa a versão de pacote `3.x`. Instale a partir do checkout
 para usar os recursos de inventário documentados aqui.
 
 Comece pela [instalação](#install) e, em seguida, veja [perfis e histórico](#inventory-profiles-preflight-and-local-history).

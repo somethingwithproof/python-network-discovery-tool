@@ -52,7 +52,7 @@ keyword-only Slotted-Profile und strukturiertes asynchrones Cleanup unter Beibeh
 Laufzeitversionen. Siehe [Versionierung und Releases](../../../docs/releasing.md) für den SemVer-Kompatibilitätsvertrag
 und den GitHub-Release-Prozess. Das Release-Badge beschreibt
 veröffentlichte Artefakte, nicht den aktuellen Checkout: Das neueste veröffentlichte Tag ist derzeit
-`v0.3.0`, während dieser Checkout die Paketversion `3.x` verwendet. Installieren Sie aus dem Checkout,
+`v3.1.1`, während dieser Checkout die Paketversion `3.x` verwendet. Installieren Sie aus dem Checkout,
 um die hier dokumentierten Inventarisierungsfunktionen zu nutzen.
 
 Beginnen Sie mit der [Installation](#install) und anschließend mit [Profilen und Verlauf](#inventory-profiles-preflight-and-local-history).

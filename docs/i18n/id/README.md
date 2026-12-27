@@ -52,7 +52,7 @@ profil berslot khusus kata kunci (keyword-only), dan pembersihan async terstrukt
 runtime tersebut. Lihat [Pembuatan versi dan rilis](../../../docs/releasing.md) untuk kontrak kompatibilitas SemVer
 dan proses rilis GitHub. Lencana rilis menggambarkan
 artefak yang dipublikasikan, bukan checkout ini: tag terbaru yang dipublikasikan saat ini adalah
-`v0.3.0`, sedangkan checkout ini menggunakan versi paket `3.x`. Instal dari checkout ini
+`v3.1.1`, sedangkan checkout ini menggunakan versi paket `3.x`. Instal dari checkout ini
 untuk menggunakan fitur inventaris yang didokumentasikan di sini.
 
 Mulai dengan [instalasi](#install), lalu [profil dan riwayat](#inventory-profiles-preflight-and-local-history).

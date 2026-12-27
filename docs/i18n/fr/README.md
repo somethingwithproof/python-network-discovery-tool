@@ -52,7 +52,7 @@ des profils utilisant slots et paramètres nommés uniquement, et un nettoyage a
 versions d'exécution. Consultez [Gestion des versions et publications](../../../docs/releasing.md) pour le contrat de compatibilité
 SemVer et le processus de publication GitHub. Le badge de version décrit les
 artefacts publiés, et non le dépôt cloné : le dernier tag publié est actuellement
-`v0.3.0`, tandis que cette version du code utilise la version de paquet `3.x`. Installez depuis le dépôt
+`v3.1.1`, tandis que cette version du code utilise la version de paquet `3.x`. Installez depuis le dépôt
 pour utiliser les fonctionnalités d'inventaire documentées ici.
 
 Commencez par [l'installation](#install), puis [les profils et l'historique](#inventory-profiles-preflight-and-local-history).
