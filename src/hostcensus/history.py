@@ -5,6 +5,12 @@
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): history is opt-in.
+__lazy_modules__ = [
+    "sqlite3",
+    "tempfile",
+]
+
 import json
 import os
 import sqlite3

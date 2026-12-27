@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 [![Release workflow](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/release.yml/badge.svg)](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/release.yml)
 [![Latest published release](https://img.shields.io/github/v/release/somethingwithproof/python-network-discovery-tool?label=published%20release)](https://github.com/somethingwithproof/python-network-discovery-tool/releases)
 [![Bandit](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/bandit.yml/badge.svg)](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/bandit.yml)
-[![Python compatibility](https://img.shields.io/badge/Python-3.12%E2%80%933.14-blue)](./.github/workflows/ci.yml)
+[![Python compatibility](https://img.shields.io/badge/Python-3.12%E2%80%933.15-blue)](./.github/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/python-network-discovery-tool/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/python-network-discovery-tool)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15324/badge)](https://www.bestpractices.dev/en/projects/15324)
 [![Strict typing](https://img.shields.io/badge/mypy-strict-blue)](./pyproject.toml)
@@ -46,7 +46,7 @@ errors, and distinguish uncertain observations from confirmed changes.
 - **Interoperable output:** terminal, JSON and CSV reports, versioned file snapshots,
   and Kadupul import scripts.
 
-CI covers Python 3.12, 3.13 and 3.14 on Linux and macOS, plus a controlled Compose
+CI covers Python 3.12, 3.13, 3.14 and 3.15 on Linux and macOS, plus a controlled Compose
 integration lab. The code uses modern type aliases, typed preflight results,
 keyword-only slotted profiles and structured async cleanup while retaining those
 runtime versions. See [Versioning and releases](docs/releasing.md) for the SemVer
@@ -63,7 +63,7 @@ For integration details, see [service fingerprints](#fingerprints),
 
 ## Install
 
-Python 3.12 or newer is required; Python 3.12–3.14 is the tested matrix. From this
+Python 3.12 or newer is required; Python 3.12–3.15 is the tested matrix. From this
 checkout, install the locked runtime dependencies:
 
 ```bash

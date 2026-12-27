@@ -10,6 +10,11 @@ the TLS certificate, and SNMP system MIB values when credentials are given.
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): only an HTTPS probe parses certificates.
+__lazy_modules__ = [
+    "cryptography",
+]
+
 import asyncio
 import contextlib
 import errno
