@@ -14,7 +14,7 @@
         {
           "type": "toml",
           "path": "uv.lock",
-          "jsonpath": "$.package[?(@.name==='hostcensus')].version"
+          "jsonpath": "$.package[?(@.name.value==='hostcensus')].version"
         }
       ]
     }
