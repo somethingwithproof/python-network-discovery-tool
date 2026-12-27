@@ -5,6 +5,22 @@ SPDX-License-Identifier: MIT
 
 # Changelog
 
+## [3.2.0](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.2...v3.2.0) (2026-12-27)
+
+
+### Features
+
+* add certificate expiry report and mail and banner probes ([#203](https://github.com/somethingwithproof/python-network-discovery-tool/issues/203)) ([bcb6fe1](https://github.com/somethingwithproof/python-network-discovery-tool/commit/bcb6fe10fe9d168ebeb3c88699dfe270ff8f6a57))
+* **scan:** add port ranges, host discovery, retries and several targets ([#201](https://github.com/somethingwithproof/python-network-discovery-tool/issues/201)) ([90e0c43](https://github.com/somethingwithproof/python-network-discovery-tool/commit/90e0c4373b2bb078d33c2326aca38b7302ff9156))
+* **scan:** stream results from networks up to a /8 ([#200](https://github.com/somethingwithproof/python-network-discovery-tool/issues/200)) ([7c0bc4c](https://github.com/somethingwithproof/python-network-discovery-tool/commit/7c0bc4ce5761a7592f623baeababfff5bc6d217a))
+* support Python 3.15 and defer heavy imports ([#199](https://github.com/somethingwithproof/python-network-discovery-tool/issues/199)) ([a58d2cb](https://github.com/somethingwithproof/python-network-discovery-tool/commit/a58d2cb102ea192809608c41da1ff271fc5d35e6))
+
+
+### Documentation
+
+* add a documentation site and shorten the README ([#205](https://github.com/somethingwithproof/python-network-discovery-tool/issues/205)) ([373d801](https://github.com/somethingwithproof/python-network-discovery-tool/commit/373d801b2d184a333df0a7efdad5908590c56e32))
+* link to the published documentation site ([#207](https://github.com/somethingwithproof/python-network-discovery-tool/issues/207)) ([4dba300](https://github.com/somethingwithproof/python-network-discovery-tool/commit/4dba3007adcc1a5699ae88e5531e50d0522fd5f2))
+
 ## [3.1.2](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.1...v3.1.2) (2026-12-27)
 
 
