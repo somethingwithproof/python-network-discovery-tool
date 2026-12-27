@@ -153,6 +153,13 @@ def test_preflight_takes_scan_options_and_finds_the_same_conflicts(tmp_path, mon
     assert "already discovers hosts" in result.stderr
 
 
+@pytest.mark.parametrize("option", ["--timeout", "--max-rate"])
+@pytest.mark.parametrize("command", ["scan", "preflight"])
+def test_infinite_limits_are_refused_before_scanning(command, option):
+    result = runner.invoke(cli.app, [command, "127.0.0.1", option, "inf"])
+    assert result.exit_code == 2
+
+
 def test_missing_targets_file_exits_2(tmp_path):
     result = runner.invoke(cli.app, ["scan", "--targets-file", str(tmp_path / "none")])
     assert result.exit_code == 2

@@ -17,6 +17,7 @@ import asyncio
 import inspect
 import json
 import logging
+import math
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -651,6 +652,11 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
         settings = resolve_profile(
             requested_network(options), options.config, options.profile, overrides
         )
+        # The parser's minimums let infinity through.
+        for name in ("timeout", "max_rate"):
+            value = settings.get(name, getattr(options, name))
+            if value is not None and not math.isfinite(value):
+                raise ValueError(f"{name} must be finite")
         services = select_services(
             load_services(options.config) if options.config else DEFAULT_SERVICES,
             settings.get("services", options.services),
