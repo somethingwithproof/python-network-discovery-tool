@@ -5,6 +5,18 @@ SPDX-License-Identifier: MIT
 
 # Changelog
 
+## [3.1.2](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.1...v3.1.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **diff:** say when an open port reported no version ([#197](https://github.com/somethingwithproof/python-network-discovery-tool/issues/197)) ([b95655f](https://github.com/somethingwithproof/python-network-discovery-tool/commit/b95655f5d96c17d3f5a48596cd0e3241b0e5f4d8))
+
+
+### Documentation
+
+* describe the published 3.x release ([#196](https://github.com/somethingwithproof/python-network-discovery-tool/issues/196)) ([77603de](https://github.com/somethingwithproof/python-network-discovery-tool/commit/77603dee9d061c1489ea00749517072153afeba2))
+
 ## [3.1.1](https://github.com/somethingwithproof/python-network-discovery-tool/compare/v3.1.0...v3.1.1) (2026-12-27)
 
 
