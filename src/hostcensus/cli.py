@@ -657,6 +657,11 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
             value = settings.get(name, getattr(options, name))
             if value is not None and not math.isfinite(value):
                 raise ValueError(f"{name} must be finite")
+        if streams(options) and (options.history or options.save_snapshot):
+            raise ValueError(
+                "--format jsonl cannot be combined with --history or --save-snapshot; "
+                "`hostcensus diff` reads the jsonl file directly"
+            )
         services = select_services(
             load_services(options.config) if options.config else DEFAULT_SERVICES,
             settings.get("services", options.services),

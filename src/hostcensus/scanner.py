@@ -27,7 +27,7 @@ import re
 import shutil
 import socket
 import threading
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -273,7 +273,7 @@ type Resolved = tuple[str, str | None]
 
 
 def _in_daemon_thread[T](call: Callable[[], T]) -> asyncio.Future[T]:
-    """Run a blocking resolver call on its own daemon thread.
+    """Run a blocking call on its own daemon thread.
 
     getaddrinfo and gethostbyaddr cannot be cancelled. On the default
     executor, asyncio.run() and interpreter exit both wait for a hung call,
@@ -290,7 +290,7 @@ def _in_daemon_thread[T](call: Callable[[], T]) -> asyncio.Future[T]:
         except Exception as e:
             outcome.set_exception(e)
 
-    threading.Thread(target=run, name="hostcensus-resolver", daemon=True).start()
+    threading.Thread(target=run, name="hostcensus-blocking-call", daemon=True).start()
     return asyncio.wrap_future(outcome)
 
 
@@ -373,20 +373,80 @@ class ScanDeadlineError(Exception):
 
 
 class RateLimiter:
-    """Spaces probe starts evenly, so a scan never exceeds a rate per second."""
+    """Spaces probe starts evenly, so a scan never exceeds a rate per second.
+
+    Belongs to the event loop it was created in.
+    """
+
+    # Timers fire late, so high rates need to catch up a little. More than this
+    # is not made up: a stalled loop must not end in a burst.
+    CATCH_UP = 0.01
 
     def __init__(self, rate: float) -> None:
         self.interval = 1 / rate
+        self.loop = asyncio.get_running_loop()
         self._next = 0.0
+        self._turn = asyncio.Lock()
 
     async def wait(self) -> None:
-        now = asyncio.get_running_loop().time()
-        # Each caller takes the next free slot before sleeping, which keeps
-        # concurrent callers apart without a lock.
-        slot = max(self._next, now)
-        self._next = slot + self.interval
-        if slot > now:
-            await asyncio.sleep(slot - now)
+        async with self._turn:
+            delay = self._next - self.loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            started = max(self._next, self.loop.time() - self.CATCH_UP)
+            self._next = started + self.interval
+
+
+class _Outbox:
+    """Hands finished hosts to a callback that may block, off the event loop.
+
+    Written on the loop, a reader that stops reading a pipe would freeze the
+    scan: probes in flight would time out and --deadline could not fire.
+    """
+
+    # Hosts that may wait to be written before the scan slows down for them.
+    BACKLOG = 1024
+
+    def __init__(self, emit: Callable[[Device], None]) -> None:
+        self._emit = emit
+        self._pending: list[Device] = []
+        self._writing: asyncio.Future[None] | None = None
+        self._failure: BaseException | None = None
+
+    async def put(self, device: Device) -> None:
+        self._check()
+        self._pending.append(device)
+        if self._writing is None:
+            self._write_pending()
+        while self._writing is not None and len(self._pending) >= self.BACKLOG:
+            await asyncio.wait([self._writing])
+            self._check()
+
+    async def flush(self) -> None:
+        """Wait until everything handed over is written."""
+        while self._writing is not None:
+            await asyncio.wait([self._writing])
+        self._check()
+
+    def _check(self) -> None:
+        if self._failure is not None:
+            raise self._failure
+
+    def _write_pending(self) -> None:
+        batch, self._pending = self._pending, []
+
+        def write() -> None:
+            for device in batch:
+                self._emit(device)
+
+        self._writing = _in_daemon_thread(write)
+        self._writing.add_done_callback(self._written)
+
+    def _written(self, done: asyncio.Future[None]) -> None:
+        self._writing = None
+        self._failure = done.exception()
+        if self._failure is None and self._pending:
+            self._write_pending()
 
 
 @dataclass(slots=True)
@@ -396,13 +456,13 @@ class _Run:
     probes: asyncio.Semaphore
     lookups: asyncio.Semaphore
     hosts: asyncio.Semaphore
-    emit: Callable[[int, Device], None]
+    emit: Callable[[int, Device], Awaitable[None]]
     progress: Progress | None
     task: TaskID | None
     finished: int = 0
 
-    def done(self, index: int, device: Device) -> None:
-        self.emit(index, device)
+    async def done(self, index: int, device: Device) -> None:
+        await self.emit(index, device)
         self.finished += 1
         if self.progress and self.task is not None:
             self.progress.update(self.task, advance=1)
@@ -538,8 +598,7 @@ class NetworkScanner:
 
         async def connect(port: int) -> bool | None:
             async with limit:
-                if self._limiter is not None:
-                    await self._limiter.wait()
+                await self._pace()
                 try:
                     return await tcp_state(address, port, CONNECT_TIMEOUT) in ANSWERED
                 except OSError:
@@ -552,6 +611,14 @@ class NetworkScanner:
             if None in answers:
                 return None
         return False
+
+    async def _pace(self) -> None:
+        """Wait for this probe's turn under --max-rate."""
+        if self.max_rate is None:
+            return
+        if self._limiter is None or self._limiter.loop is not asyncio.get_running_loop():
+            self._limiter = RateLimiter(self.max_rate)
+        await self._limiter.wait()
 
     def _unresolved(self, ip: str, error: OSError) -> Device:
         """A hostname target that did not resolve: every service is unknown, not down."""
@@ -576,8 +643,7 @@ class NetworkScanner:
             try:
                 # Only silence is worth repeating: a lost packet looks the same.
                 for _ in range(self.retries + 1):
-                    if self._limiter is not None:
-                        await self._limiter.wait()
+                    await self._pace()
                     async with asyncio.timeout(budget * PROBE_BUDGET):
                         result = await probe(address, spec.port, context)
                     if result.state != "filtered":
@@ -612,8 +678,12 @@ class NetworkScanner:
         """
         targets = TargetSet.parse(network, min(self.max_hosts, MAX_HOSTS), self.exclusions)
         results: list[Device | None] = [None] * len(targets)
+
+        async def keep(index: int, device: Device) -> None:
+            results[index] = device
+
         try:
-            await self._scan(targets, results.__setitem__, progress, MAX_PROBES)
+            await self._scan(targets, keep, progress, MAX_PROBES)
         except ScanDeadlineError as e:
             e.devices = [device for device in results if device is not None]
             raise
@@ -625,7 +695,8 @@ class NetworkScanner:
         """Scan a network of up to MAX_STREAM_HOSTS, handing each host over as it finishes.
 
         Nothing is kept once ``emit`` returns, so memory does not grow with
-        the network. Hosts arrive in completion order. An OSError from ``emit``
+        the network. Hosts arrive in completion order. ``emit`` runs on another
+        thread, one call at a time, so it may block without stalling probes. An OSError from ``emit``
         stops the scan and is raised unchanged.
 
         Returns:
@@ -636,13 +707,21 @@ class NetworkScanner:
             ScanDeadlineError: the deadline passed; every finished host was emitted
         """
         targets = TargetSet.parse(network, self.max_hosts, self.exclusions)
-        await self._scan(targets, lambda _, device: emit(device), progress, MAX_STREAM_PROBES)
+        outbox = _Outbox(emit)
+        try:
+            await self._scan(
+                targets, lambda _, device: outbox.put(device), progress, MAX_STREAM_PROBES
+            )
+        except ScanDeadlineError:
+            await outbox.flush()
+            raise
+        await outbox.flush()
         return len(targets)
 
     async def _scan(
         self,
         targets: TargetSet,
-        emit: Callable[[int, Device], None],
+        emit: Callable[[int, Device], Awaitable[None]],
         progress: Progress | None,
         max_probes: int,
     ) -> None:
@@ -659,7 +738,6 @@ class NetworkScanner:
             if progress
             else None,
         )
-        self._limiter = RateLimiter(self.max_rate) if self.max_rate is not None else None
         limit = asyncio.timeout(self.deadline)
         try:
             async with limit:
@@ -693,7 +771,7 @@ class NetworkScanner:
         async def worker() -> None:
             for index, ip in pending:
                 if swept is not None and ip not in swept:
-                    run.done(index, Device(ip=ip, errors=[HOST_DOWN]))
+                    await run.done(index, Device(ip=ip, errors=[HOST_DOWN]))
                     continue
                 device = await self.scan_device(
                     ip,
@@ -703,7 +781,7 @@ class NetworkScanner:
                     resolved=resolved,
                     hosts=run.hosts,
                 )
-                run.done(index, device)
+                await run.done(index, device)
 
         queued = len(DISCOVERY_PORTS) if self.discover else len(self.services)
         workers = min(count, self._hosts_at_once(queued))
@@ -731,7 +809,7 @@ class NetworkScanner:
             try:
                 resolved = await resolve_address(targets.name, run.lookups)
             except OSError as e:
-                run.done(0, self._unresolved(targets.name, e))
+                await run.done(0, self._unresolved(targets.name, e))
                 return
             address = resolved[0]
             swept = {targets.name} if await nmap_sweep([address], address) else set()
