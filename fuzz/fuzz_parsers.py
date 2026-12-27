@@ -14,8 +14,10 @@ with atheris.instrument_imports():
     from hostcensus.probes import (
         MAX_ENGINE_ID_OCTETS,
         parse_certificate,
+        parse_greeting,
         parse_http_head,
         parse_mysql_handshake,
+        parse_smtp_greeting,
         parse_ssh_banner,
         snmp_engine_id,
     )
@@ -27,13 +29,17 @@ HEX_DIGITS = frozenset("0123456789abcdef")
 def fuzz_one_input(data: bytes) -> None:
     if not data:
         return
-    selector, payload = data[0] % 5, data[1:4097]
+    selector, payload = data[0] % 7, data[1:4097]
     if selector == 0:
         parse_ssh_banner(payload)
     elif selector == 1:
         parse_mysql_handshake(payload)
     elif selector == 2:
         parse_http_head(payload)
+    elif selector == 4:
+        parse_smtp_greeting(payload)
+    elif selector == 5:
+        parse_greeting(payload)
     elif selector == 3:
         # The BER walker must turn any malformed reply into None, never raise.
         engine_id = snmp_engine_id(payload)

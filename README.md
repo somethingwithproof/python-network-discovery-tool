@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 [![Release workflow](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/release.yml/badge.svg)](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/release.yml)
 [![Latest published release](https://img.shields.io/github/v/release/somethingwithproof/python-network-discovery-tool?label=published%20release)](https://github.com/somethingwithproof/python-network-discovery-tool/releases)
 [![Bandit](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/bandit.yml/badge.svg)](https://github.com/somethingwithproof/python-network-discovery-tool/actions/workflows/bandit.yml)
-[![Python compatibility](https://img.shields.io/badge/Python-3.12%E2%80%933.14-blue)](./.github/workflows/ci.yml)
+[![Python compatibility](https://img.shields.io/badge/Python-3.12%E2%80%933.15-blue)](./.github/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/somethingwithproof/python-network-discovery-tool/badge)](https://scorecard.dev/viewer/?uri=github.com/somethingwithproof/python-network-discovery-tool)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15324/badge)](https://www.bestpractices.dev/en/projects/15324)
 [![Strict typing](https://img.shields.io/badge/mypy-strict-blue)](./pyproject.toml)
@@ -46,7 +46,7 @@ errors, and distinguish uncertain observations from confirmed changes.
 - **Interoperable output:** terminal, JSON and CSV reports, versioned file snapshots,
   and Kadupul import scripts.
 
-CI covers Python 3.12, 3.13 and 3.14 on Linux and macOS, plus a controlled Compose
+CI covers Python 3.12, 3.13, 3.14 and 3.15 on Linux and macOS, plus a controlled Compose
 integration lab. The code uses modern type aliases, typed preflight results,
 keyword-only slotted profiles and structured async cleanup while retaining those
 runtime versions. See [Versioning and releases](docs/releasing.md) for the SemVer
@@ -63,7 +63,7 @@ For integration details, see [service fingerprints](#fingerprints),
 
 ## Install
 
-Python 3.12 or newer is required; Python 3.12–3.14 is the tested matrix. From this
+Python 3.12 or newer is required; Python 3.12–3.15 is the tested matrix. From this
 checkout, install the locked runtime dependencies:
 
 ```bash
@@ -129,6 +129,7 @@ add --description=hostcensus-it-web-1.hostcensus-it_lab --ip=172.30.57.13 --temp
 | `history` | summaries listed | missing, invalid, or unsupported history | invalid CLI options | — | — |
 | `compare` | comparison produced, including when changes exist | unreadable history, incompatible scope/order, or write failure | invalid CLI options | — | — |
 | `diff` | no changes | `-o` file could not be written | missing, unreadable or unsupported input, or an incomplete scan without `--allow-partial` | changes found, unconfirmed observations, or an incomplete scan | — |
+| `certs` | no certificate needs attention | — | invalid options, or a missing, unreadable, unsupported or incomplete scan | findings, or HTTPS services that could not be observed | — |
 | `export` | script written | script could not be written | unreadable input, an incomplete scan without `--allow-partial`, or data that cannot be exported safely | — | — |
 
 ## Layout
@@ -140,6 +141,7 @@ add --description=hostcensus-it-web-1.hostcensus-it_lab --ip=172.30.57.13 --temp
 | `config.py`, `profiles.py` | Service definitions and validated inventory profiles |
 | `models.py`, `output.py` | Result types and terminal/JSON/CSV rendering |
 | `history.py`, `diff.py` | SQLite history and versioned file-snapshot comparisons |
+| `certs.py` | Certificates in a saved scan that need attention |
 | `preflight.py` | Local checks and bounded Nmap version lookup |
 | `export.py` | Validated and quoted Kadupul import scripts |
 
@@ -166,9 +168,10 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 
 | Option | Meaning |
 | --- | --- |
-| `NETWORK` | CIDR, IP, or hostname; optional with `--profile`. IPv6 scope identifiers are rejected. |
+| `NETWORK...` | CIDRs and IPs, or one hostname; optional with `--profile`. Overlapping targets are scanned once. IPv6 scope identifiers are rejected. |
+| `--targets-file PATH` | More CIDRs and IPs, one per line; `#` starts a comment. |
 | `-o, --output PATH` | Write a report. The format follows the extension (`.json`, `.csv`); other extensions fall back to JSON. |
-| `-f, --format json\|csv\|kadupul\|auto` | Force the report format. Without `--output`, `json` writes to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
+| `-f, --format json\|jsonl\|csv\|kadupul\|auto` | Force the report format. `jsonl` writes each host as it finishes; see [Large networks](#large-networks). Without `--output`, `json` and `jsonl` write to stdout, `auto` prints the default table, and `csv` and `kadupul` are ignored with a warning. `.sh` selects `kadupul`. |
 | `-v, --verbose` | Debug logging. |
 | `-q, --quiet` | Suppress results, progress and informational logs; warnings and errors still appear on stderr. |
 | `--backend asyncio\|nmap` | Host discovery. `asyncio` (default) probes the service ports directly; `nmap` runs an nmap ping sweep first and needs the `nmap` executable on `PATH`. |
@@ -178,10 +181,15 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 | `--config PATH` | TOML service definitions and optional named `[profiles]` settings. |
 | `--profile NAME` | Use a named profile; defaults to `hostcensus.toml` when `--config` is omitted. |
 | `--exclude IP/CIDR` | Add an exclusion; repeat as needed. An excluded IPv4 host also excludes the IPv6 addresses that reach it: IPv4-mapped (`::ffff:a.b.c.d`), NAT64 (`64:ff9b::/96`) and 6to4. IPv4-mapped targets and exclusions are treated as the IPv4 addresses they denote. |
-| `--max-hosts N` | Address limit checked before exclusions (default/hard maximum 65,536). |
+| `--max-hosts N` | Address limit checked before exclusions (default 65,536; up to 16,777,216 with `--format jsonl`). |
+| `--max-rate N` | Start at most N probes per second (default: no limit). |
+| `--dns`, `--no-dns` | Look up the DNS name of each host that answers (default: on). |
 | `--history PATH` | Record the completed scan in an opt-in SQLite history database. |
-| `--services NAMES` | Comma list of service names to check, in that order (default: all). |
-| `--ports SPEC` | Comma list of `NAME=PORT` (move a service) or `PORT` (add a plain TCP check named `tcp-PORT`). |
+| `--services NAMES` | Comma list of service names to check, in that order (default: all). `smtp`, `ftp`, `pop3` and `imap` are checked only when named here. |
+| `--ports SPEC` | Comma list of `NAME=PORT` (move a service), `PORT` or `FIRST-LAST` (add plain TCP checks named `tcp-PORT`), or `common` (add about 60 well-known ports). |
+| `--discover` | First connect to TCP 22, 80, 443, 445 and 3389, and probe only hosts that answer or refuse. Misses hosts that drop all five. |
+| `--banners` | On plain TCP checks, also read what the server says first and name the protocol when it is SSH, SMTP, FTP, POP3 or IMAP. Sends nothing. |
+| `--retries N` | Repeat a probe that got no answer up to N times (default 0, at most 10). |
 | `--snmp-community-file PATH` | File holding the SNMPv2c community for the system MIB query. Env: `HOSTCENSUS_SNMP_COMMUNITY` (the value) or `HOSTCENSUS_SNMP_COMMUNITY_FILE` (the path). |
 | `--snmp-user` | SNMPv3 user. Env: `HOSTCENSUS_SNMP_USER`. |
 | `--snmp-auth-protocol`, `--snmp-auth-key-file PATH` | `MD5`, `SHA` (default), `SHA224`, `SHA256`, `SHA384`, `SHA512` and a file holding the passphrase. Env: `HOSTCENSUS_SNMP_AUTH_PROTOCOL`, `HOSTCENSUS_SNMP_AUTH_KEY` or `HOSTCENSUS_SNMP_AUTH_KEY_FILE`. |
@@ -198,6 +206,8 @@ Each open service is fingerprinted from what it sends before any login. Nothing 
 | Probe | Reads | `version` | `details` keys |
 | --- | --- | --- | --- |
 | `ssh` | RFC 4253 identification line | software, e.g. `OpenSSH_10.0` | `protocol`, `software`, `comments` |
+| `smtp` | `220` greeting; no `EHLO`, `STARTTLS` or mail command is sent | text after the host name, e.g. `ESMTP Postfix` | `host`, `software`, `banner`, or `error` |
+| `banner` | First line the server sends unprompted | software text when the protocol is recognized | `banner`, and `protocol`, `software`, `host` when recognized |
 | `mysql` | MySQL/MariaDB initial handshake | server version | `server_version`, `flavor`, `auth_plugin`, or `error_code`/`error` |
 | `http` | `HEAD /` response | `Server` header | `status`, `server` |
 | `https` | TLS handshake, certificate, `HEAD /` | `Server` header | `tls_version`, `cert_verified`, `cert_verify_error`, `cert_subject`, `cert_issuer`, `cert_sans`, `cert_not_before`, `cert_not_after` (UTC ISO 8601), `cert_self_signed`, `status`, `server` |
@@ -207,11 +217,40 @@ A hostname target is resolved once per host and every probe connects to that add
 
 SNMP secrets are read only from environment variables or from files (`--snmp-*-file`, or the matching `HOSTCENSUS_SNMP_*_FILE` variable), never from command-line values, which other local users can see in the process list. `--snmp-community`, `--snmp-auth-key` and `--snmp-priv-key` with a value exit with code 2 and name the replacement. A secret file must be non-empty UTF-8 of at most 4096 bytes; one trailing newline is ignored, and setting both a variable and a file for the same secret is an error. Errors name the file but never print its contents. Scan reports and history do not intentionally include credential values. The exporter has a separate, explicit `--include-credentials` option described below. A community selects SNMPv2c; a user selects SNMPv3, with authentication when an auth key is given and privacy when both keys are given (`snmp_security_level` records which). hostcensus refuses, with exit code 2, to combine a community with a v3 user, to use a privacy key without an auth key, or to use keys without a user, and it never retries a failed v3 query with v2c or a lower security level. Agents that only speak v1/v2c ignore the credential-free v3 discovery, so they show as open only when a community is supplied.
 
+The `version` of a mail or FTP greeting leaves out times and session IDs, which would look like a change in every comparison; `banner` keeps the whole line.
+
 Banner text is reduced to printable characters and capped at 256 characters before it is stored or shown. Reads are bounded too: 4 KiB per line, 4 KiB for a MySQL greeting, 16 KiB of HTTP headers. An SNMP engine ID longer than 32 octets is truncated before it is stored. HTTP and HTTPS send a Host header with an IPv6 address in brackets and with the port when it is not 80 or 443. CSV cells that start with a spreadsheet formula trigger are prefixed so the cell stays text.
 
 ### Limits
 
-One run accepts at most 65,536 addresses, 64 services, and 524,288 probes (hosts times services); larger requests exit with code 2 before anything is sent. `--concurrency` is capped at 4096 sockets. Each probe has a hard deadline of four times its own budget. Connect probes (`tcp`, `ssh`, `mysql`, `http`) use 0.3 seconds unless that service sets `timeout`. SNMP and HTTPS use `--timeout` (default 1.0) when they do not set one. A probe that hits the deadline is reported as `unknown` with "probe timed out" in `errors`. Local socket failures (for example running out of file descriptors) are also `unknown` with the error recorded; they never count as a filtered port or a down host. Before probing, hostcensus raises the open-file soft limit toward the hard limit to fit `--concurrency` plus 64 descriptors; when it cannot, the `open files` preflight check fails and `scan` exits 1 before sending traffic. Nmap discovery uses a 30-second host timeout. A prefix is passed to nmap in CIDR form, and a sweep fails with exit 1 when nmap reports fewer addresses than it was given (for example a name it cannot resolve) rather than marking hosts down. A hostname target is resolved once and nmap is given that address, so discovery and the probes reach the same machine. A full prefix is one nmap process whose subprocess deadline is 35 seconds for every 256 addresses, rounded up. Sweeps with exclusions use batches of 256 hosts and a 35-second deadline for each batch. Worker creation is bounded independently of range size. Reverse DNS and hostname resolution have a separate two-second deadline; a resolver call that never returns is abandoned on its own thread, so it cannot keep hostcensus running past these limits. At most 16 lookups run at once, and an abandoned call keeps its slot until it returns, so the number of stuck threads stays bounded; if all 16 hang, later lookups queue for a slot outside the two-second deadline (which starts once a slot is free) until `--deadline` stops the scan. `NetworkScanner` used as a library without a `deadline` can wait for such a slot indefinitely. `--deadline` (default one hour) bounds the whole run on top of these.
+One run accepts at most 65,536 addresses, 64 services defined in TOML plus any ports from `--ports`, and 524,288 probes (hosts times services), or 16,777,216 addresses and 268,435,456 probes with `--format jsonl`; larger requests exit with code 2 before anything is sent. `--concurrency` is capped at 4096 sockets. Each probe has a hard deadline of four times its own budget. Connect probes (`tcp`, `ssh`, `mysql`, `http`) use 0.3 seconds unless that service sets `timeout`. SNMP and HTTPS use `--timeout` (default 1.0) when they do not set one. A probe that hits the deadline is reported as `unknown` with "probe timed out" in `errors`. Local socket failures (for example running out of file descriptors) are also `unknown` with the error recorded; they never count as a filtered port or a down host. Before probing, hostcensus raises the open-file soft limit toward the hard limit to fit `--concurrency` plus 64 descriptors; when it cannot, the `open files` preflight check fails and `scan` exits 1 before sending traffic. Nmap discovery uses a 30-second host timeout. A prefix is passed to nmap in CIDR form, and a sweep fails with exit 1 when nmap reports fewer addresses than it was given (for example a name it cannot resolve) rather than marking hosts down. A hostname target is resolved once and nmap is given that address, so discovery and the probes reach the same machine. A full prefix is one nmap process whose subprocess deadline is 35 seconds for every 256 addresses, rounded up. Sweeps with exclusions use batches of 256 hosts and a 35-second deadline for each batch. Worker creation is bounded independently of range size. Reverse DNS and hostname resolution have a separate two-second deadline; a resolver call that never returns is abandoned on its own thread, so it cannot keep hostcensus running past these limits. At most 16 lookups run at once, and an abandoned call keeps its slot until it returns, so the number of stuck threads stays bounded; if all 16 hang, later lookups queue for a slot outside the two-second deadline (which starts once a slot is free) until `--deadline` stops the scan. `NetworkScanner` used as a library without a `deadline` can wait for such a slot indefinitely. `--deadline` (default one hour) bounds the whole run on top of these.
+
+### Large networks
+
+Most formats hold every result until the scan ends, so they stop at 65,536 addresses.
+`--format jsonl` writes each host as it finishes and keeps none of them, so it accepts
+networks up to an IPv4 `/8`:
+
+```bash
+hostcensus scan 10.0.0.0/12 --max-hosts 1048576 --concurrency 2048 \
+  --max-rate 5000 --no-dns --deadline 14400 --format jsonl -o scan.jsonl
+```
+
+The first line describes the scan, each host has a line of its own, and the last line
+is a summary. Hosts that never answered are counted in the summary and have no line.
+`diff` and `export` read the file directly. A file without a complete summary comes
+from a scan that stopped early, and they refuse it unless you pass `--allow-partial`.
+
+- `--max-rate` limits how many probes start each second. Use it to stay within what
+  firewalls and connection-tracking tables on the path can handle. It does not limit
+  the sweep that nmap runs with `--backend nmap`.
+- `--discover` skips the full set of probes for hosts that stay silent on five common
+  ports, which saves the most time when many ports are checked. Reports record that it
+  was used, and comparisons warn when only one side used it.
+- `--no-dns` skips reverse lookups. At most 16 run at once and each can wait 2 seconds,
+  so on a large network they can take longer than the probes.
+- `--deadline` defaults to one hour. Raise it for a scan that needs longer.
+- `jsonl` cannot be combined with `--history` or `--save-snapshot`.
 
 ### Configuring services
 
@@ -227,7 +266,7 @@ port = 8443
 probe = "https"
 ```
 
-`probe` is one of `tcp`, `ssh`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is a probe, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `ssh`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
+`probe` is one of `tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is `ssh`, `mysql`, `http`, `https` or `snmp`, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
 
 JSON reports are versioned documents (`"format": "hostcensus-report"`, `"version": 1`) that record the target, probed services and settings next to `devices`; `--format json` without `-o` writes the report to stdout instead of the table. Every JSON output has a published schema; see [JSON output](docs/json-output.md). Devices keep the original `ip`, `alive`, `ssh`, `snmp`, `mysql`, `hostname` and `errors` fields and add a `services` list with each probe's `name`, `port`, `protocol`, `state` (`open`, `closed`, `filtered`, or `unknown` when the probe failed locally or hit its deadline), `version` and `details`. CSV output gains trailing `services` and `versions` columns for the open ones. The `ssh`, `snmp` and `mysql` booleans follow the services with exactly those names.
 
@@ -260,7 +299,8 @@ hostcensus scan --profile office --config hostcensus.toml -o report.json
 start with the same plan.
 
 Profiles accept `network`, `exclusions`, `services`, `ports`, `backend`, `timeout`,
-`concurrency`, and `max_hosts`. `services` and `ports` use the existing comma-list
+`concurrency`, `max_hosts`, `max_rate`,
+`reverse_dns`, `discover`, `retries`, and `banners`. `services` and `ports` use the existing comma-list
 syntax. Explicit CLI options override profile settings; repeated `--exclude`
 options add to profile exclusions. An explicit network with `--profile` must be
 contained in that profile's IP/CIDR scope. Hostnames remain supported for direct
@@ -335,6 +375,16 @@ A snapshot is JSON with `format: "hostcensus-snapshot"`, `version: 1`, the hostc
 A report from a scan stopped by `--deadline` (`"complete": false`) lists only the hosts it reached, so `diff` and `export` refuse it with exit code 2. `--allow-partial` accepts it with a warning on stderr: `diff` then lists hosts the incomplete scan did not list at all under `unsettled_hosts` as `unscanned` instead of vanished (a host it listed as down is still vanished), sets `partial` to true and never reports no change, and `export` writes a warning into the script header.
 
 `diff` exit codes: `0` no changes, `3` changes found, observations that could not be confirmed, or an incomplete input (`changed` is true whenever any list, including `unsettled_hosts` and `unconfirmed`, is non-empty, or `partial` is true), `2` a file is missing, unreadable, not a supported snapshot, or incomplete without `--allow-partial`, `1` the `-o` file could not be written.
+
+## Certificate expiry
+
+```bash
+hostcensus certs monday.json                         # expiring within 30 days
+hostcensus certs monday.json --within 60d -f json    # JSON on stdout
+hostcensus certs --history inventory.sqlite3         # latest recorded scan
+```
+
+`certs` reads a report, snapshot or history scan (`--scan ID`) and sends no traffic. It lists HTTPS certificates that have expired, expire within the window, are self-signed, or failed verification, soonest first. A scan does not record the dates of a certificate that failed verification, so those rows show the verification error instead. HTTPS services that could not be observed are listed as `unconfirmed`, not counted as healthy. A scan that did not check HTTPS exits 2.
 
 ## Kadupul export
 

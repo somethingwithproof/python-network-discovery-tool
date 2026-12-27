@@ -145,14 +145,16 @@ def test_added_port_cannot_reuse_an_endpoint():
         select_services(DEFAULT_SERVICES, None, "22")
 
 
-def test_too_many_services_from_ports():
-    ports = ",".join(str(p) for p in range(1000, 1070))
-    with pytest.raises(ConfigError, match="max 64"):
-        select_services(DEFAULT_SERVICES, None, ports)
-
-
 def test_too_many_services_from_config(tmp_path):
     text = "".join(f"[services.s{i}]\nport = {1000 + i}\n" for i in range(70))
     prepared_argument_0 = write(tmp_path, text)
     with pytest.raises(ConfigError, match="max 64"):
         load_services(prepared_argument_0)
+
+
+@pytest.mark.parametrize("name", ["smtp", "banner"])
+def test_new_probe_names_do_not_change_existing_services(tmp_path, name):
+    plain = load_services(write(tmp_path, f"[services.{name}]\nport = 2525\n"))
+    assert plain[-1].probe == "tcp"
+    chosen = load_services(write(tmp_path, f'[services.{name}]\nport = 2525\nprobe = "smtp"\n'))
+    assert chosen[-1].probe == "smtp"

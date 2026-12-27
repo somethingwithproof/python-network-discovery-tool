@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/somethingwithproof/python-network-discovery-tool/schemas/stream-v1.schema.json",
+  "title": "hostcensus scan stream record, version 1",
+  "description": "Written by `scan --format jsonl`. Describes one line of the file: a scan line first, then one device line per host that answered or could not be observed, then a summary line. A stream without a summary, or with `complete` false, stopped early.",
+  "oneOf": [
+    { "$ref": "#/$defs/scan" },
+    { "$ref": "#/$defs/device" },
+    { "$ref": "#/$defs/summary" }
+  ],
+  "$defs": {
+    "scan": {
+      "type": "object",
+      "required": ["type", "format", "version", "hostcensus_version", "created", "target", "timeout", "backend", "services"],
+      "properties": {
+        "type": { "const": "scan" },
+        "format": { "const": "hostcensus-stream" },
+        "version": { "const": 1 },
+        "hostcensus_version": { "type": "string" },
+        "created": { "type": "string", "format": "date-time" },
+        "target": { "type": "string" },
+        "timeout": { "type": "number", "exclusiveMinimum": 0 },
+        "backend": { "enum": ["asyncio", "nmap"] },
+        "discover": { "type": "boolean" },
+        "services": {
+          "type": "array",
+          "items": { "$ref": "common-v1.schema.json#/$defs/serviceSpec" }
+        }
+      }
+    },
+    "device": {
+      "allOf": [{ "$ref": "common-v1.schema.json#/$defs/device" }],
+      "required": ["type"],
+      "properties": { "type": { "const": "device" } }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["type", "complete", "hosts", "responsive", "hosts_with_errors"],
+      "properties": {
+        "type": { "const": "summary" },
+        "complete": {
+          "type": "boolean",
+          "description": "False when the scan stopped at --deadline."
+        },
+        "hosts": { "type": "integer", "minimum": 0, "description": "Hosts scanned, including silent ones that have no device line." },
+        "responsive": { "type": "integer", "minimum": 0 },
+        "hosts_with_errors": { "type": "integer", "minimum": 0, "description": "Hosts that did not answer and had a failed probe." }
+      }
+    }
+  }
+}

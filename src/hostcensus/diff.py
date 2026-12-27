@@ -37,7 +37,8 @@ from hostcensus.scan_settings import (
     port_transition,
     setting_warnings,
 )
-from hostcensus.scanner import stored_target
+from hostcensus.stream import STREAM_FORMAT, STREAM_VERSION, is_stream, stream_document
+from hostcensus.targets import stored_target
 
 DIFF_FORMAT = "hostcensus-diff"
 DIFF_VERSION = 1
@@ -47,6 +48,7 @@ INVENTORY_FORMATS = {
     SNAPSHOT_FORMAT: SNAPSHOT_VERSION,
     LEGACY_REPORT_FORMAT: REPORT_VERSION,
     LEGACY_SNAPSHOT_FORMAT: SNAPSHOT_VERSION,
+    STREAM_FORMAT: STREAM_VERSION,
 }
 
 # Ports a pre-2.1 report could only express as booleans.
@@ -76,6 +78,7 @@ def write_snapshot(
     *,
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
 ) -> None:
     """Write the alive hosts of a scan, with what was probed, as versioned JSON.
 
@@ -86,7 +89,14 @@ def write_snapshot(
     # snapshot 65k entries long.
     kept = [d for d in devices if d.alive or _uncertain(d)]
     document = scan_document(
-        SNAPSHOT_FORMAT, SNAPSHOT_VERSION, network, services, kept, timeout=timeout, backend=backend
+        SNAPSHOT_FORMAT,
+        SNAPSHOT_VERSION,
+        network,
+        services,
+        kept,
+        timeout=timeout,
+        backend=backend,
+        discover=discover,
     )
     write_text(path, json.dumps(document, indent=2) + "\n")
 
@@ -121,12 +131,18 @@ class Inventory:
     # False for a report from a scan stopped by --deadline: hosts it never
     # reached are missing, not gone.
     complete: bool = True
+    discover: bool = False
     # Every address the file lists, including hosts reported down.
     listed: set[str] = field(default_factory=set)
+    # Stored entries of the uncertain hosts, and the ports probed as HTTPS.
+    uncertain_devices: list[dict[str, Any]] = field(default_factory=list)
+    https_ports: set[int] = field(default_factory=set)
 
     @property
     def settings(self) -> RecordedSettings:
-        return RecordedSettings(self.target, self.timeout, self.backend, self.service_timeouts)
+        return RecordedSettings(
+            self.target, self.timeout, self.backend, self.service_timeouts, self.discover
+        )
 
 
 def _uncertain(device: Device) -> bool:
@@ -213,32 +229,46 @@ def _snapshot_parts(path: Path, document: dict[str, Any]) -> dict[str, Any]:
     return {
         "devices": document["devices"],
         "probed": {_endpoint(s) for s in document["services"]},
+        "https_ports": https_ports(document["services"]),
         "created": clean(str(document.get("created", ""))),
         "target": clean(str(document.get("target", ""))),
         "timeout": timeout,
         "backend": backend,
         "service_timeouts": effective_timeouts(document),
-        "complete": _recorded_complete(document),
+        "complete": _recorded_flag(document, "complete", default=True),
+        "discover": _recorded_flag(document, "discover", default=False),
     }
 
 
-def _recorded_complete(document: dict[str, Any]) -> bool:
-    # Files from before --deadline do not record it; they were complete.
-    complete = document.get("complete", True)
-    if not isinstance(complete, bool):
-        raise ValueError("complete must be a boolean")
-    return complete
+def https_ports(services: list[dict[str, Any]]) -> set[int]:
+    """Ports a scan probed as HTTPS, whatever the service was called."""
+    return {_endpoint(s)[0] for s in services if s.get("probe") == "https"}
+
+
+def _recorded_flag(document: dict[str, Any], key: str, *, default: bool) -> bool:
+    # The defaults describe files written before each flag existed.
+    value = document.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a boolean")
+    return value
 
 
 def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
-    """Read a snapshot, or a plain `scan -o file.json` report.
+    """Read a snapshot, a plain `scan -o file.json` report, or a jsonl stream.
 
     A report from a scan stopped by --deadline lists only the hosts it
     reached, so it is refused unless allow_partial is given.
     """
     try:
-        document = json.loads(path.read_text())
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        text = path.read_text(encoding="utf-8")
+        if is_stream(text):
+            document = stream_document(text)
+        else:
+            document = json.loads(text)
+            if isinstance(document, dict) and document.get("format") == STREAM_FORMAT:
+                # Without its summary line nothing says whether the scan finished.
+                raise ValueError("a scan stream must hold one JSON object per line")
+    except (OSError, KeyError, ValueError) as e:
         raise SnapshotError(f"cannot read {path}: {e}") from e
 
     try:
@@ -276,7 +306,10 @@ def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
         service_timeouts=parts.get("service_timeouts", {}),
         uncertain=uncertain,
         complete=complete,
+        discover=parts.get("discover", False),
         listed=listed,
+        uncertain_devices=[d for d in parts["devices"] if d["ip"] in uncertain],
+        https_ports=parts.get("https_ports", set()),
     )
 
 

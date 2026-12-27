@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): history is opt-in.
+__lazy_modules__ = [
+    "sqlite3",
+]
+
 import asyncio
 import shutil
 import sqlite3
@@ -15,7 +20,14 @@ from typing import Any, Literal, TypedDict
 
 from hostcensus.history import HistoryStore, check_writable_path
 from hostcensus.models import ServiceSpec
-from hostcensus.scanner import DEFAULT_CONCURRENCY, MAX_PROBES, ensure_file_limit, expand_targets
+from hostcensus.scanner import (
+    DEFAULT_CONCURRENCY,
+    MAX_PROBES,
+    MAX_STREAM_PROBES,
+    check_probe_count,
+    ensure_file_limit,
+)
+from hostcensus.targets import MAX_HOSTS, TargetSet
 
 
 class Check(TypedDict):
@@ -79,12 +91,20 @@ def check_plan(
     history: Path | None = None,
     tls_ca_file: Path | None = None,
     concurrency: int = DEFAULT_CONCURRENCY,
+    *,
+    stream: bool = False,
+    discover: bool = False,
+    inputs: tuple[Path, ...] = (),
 ) -> PreflightResult:
-    targets = expand_targets(network, max_hosts, exclusions)
-    if len(targets) * len(specs) > MAX_PROBES:
+    if max_hosts > MAX_HOSTS and not stream:
         raise ValueError(
-            f"Scan too large: {len(targets)} hosts x {len(specs)} services (max {MAX_PROBES} probes)"
+            f"--max-hosts above {MAX_HOSTS} needs --format jsonl, which does not hold "
+            "every result in memory"
         )
+    if discover and backend == "nmap":
+        raise ValueError("the nmap backend already discovers hosts; drop --discover")
+    host_count = len(TargetSet.parse(network, max_hosts, exclusions))
+    check_probe_count(host_count, len(specs), MAX_STREAM_PROBES if stream else MAX_PROBES)
     if any(
         paths_overlap(first, second)
         for index, first in enumerate(destinations)
@@ -93,8 +113,10 @@ def check_plan(
         raise ValueError("Report, snapshot, and history must use different paths")
     if config is not None and any(paths_overlap(path, config) for path in destinations):
         raise ValueError("Destinations must not overwrite the configuration")
+    if any(paths_overlap(path, source) for path in destinations for source in inputs):
+        raise ValueError("Destinations must not overwrite the targets file")
     checks: list[Check] = [
-        {"check": "targets", "status": "ok", "detail": f"{len(targets)} hosts after exclusions"}
+        {"check": "targets", "status": "ok", "detail": f"{host_count} hosts after exclusions"}
     ]
     checks.append(check_file_limit(concurrency))
     if backend == "nmap":
@@ -108,7 +130,7 @@ def check_plan(
         "format": "hostcensus-preflight",
         "version": 1,
         "target": network,
-        "host_count": len(targets),
+        "host_count": host_count,
         "services": [asdict(spec) for spec in specs],
         "backend": backend,
         "checks": checks,

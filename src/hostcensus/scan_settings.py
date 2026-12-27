@@ -66,6 +66,8 @@ class RecordedSettings:
     timeout: float | None = None
     backend: str | None = None
     service_timeouts: dict[str, float] = field(default_factory=dict)
+    # False also for files from before --discover existed.
+    discover: bool = False
 
 
 def setting_warnings(old: RecordedSettings, new: RecordedSettings) -> list[str]:
@@ -83,6 +85,10 @@ def setting_warnings(old: RecordedSettings, new: RecordedSettings) -> list[str]:
         )
         if before is not None and after is not None and before != after
     ]
+    if old.discover != new.discover:
+        warnings.append(
+            "only one scan used --discover, which does not probe hosts that are silent on its ports"
+        )
     warnings.extend(timeout_warnings(old.service_timeouts, new.service_timeouts))
     return warnings
 

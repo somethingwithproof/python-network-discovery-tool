@@ -5,6 +5,12 @@
 
 from __future__ import annotations
 
+# Deferred on Python 3.15 (PEP 810): history is opt-in.
+__lazy_modules__ = [
+    "sqlite3",
+    "tempfile",
+]
+
 import json
 import os
 import sqlite3
@@ -22,7 +28,7 @@ from hostcensus.scan_settings import (
     port_transition,
     setting_warnings,
 )
-from hostcensus.scanner import stored_target
+from hostcensus.targets import stored_target
 
 type JSONDocument = dict[str, Any]
 type SnapshotRow = tuple[Any, ...]
@@ -317,4 +323,5 @@ def _settings(metadata: JSONDocument) -> RecordedSettings:
         timeout=metadata.get("timeout"),
         backend=metadata.get("backend"),
         service_timeouts=effective_timeouts(metadata),
+        discover=metadata.get("discover") is True,
     )

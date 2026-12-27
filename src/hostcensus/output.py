@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from rich.console import Console
 from rich.markup import escape
@@ -47,7 +47,13 @@ CSV_FIELDS = [
 
 
 def write_text(path: Path, text: str, *, private: bool = False) -> None:
-    """Write text to path. The final component must not be a symbolic link.
+    """Write text to path, under open_text's rules."""
+    with open_text(path, private=private) as handle:
+        handle.write(text)
+
+
+def open_text(path: Path, *, private: bool = False) -> TextIO:
+    """Open path for writing. The final component must not be a symbolic link.
 
     ``private`` forces mode 0600 on the opened descriptor, including when the
     file already existed and ``O_CREAT``'s mode was ignored.
@@ -73,8 +79,7 @@ def write_text(path: Path, text: str, *, private: bool = False) -> None:
             os.fchmod(descriptor, 0o600)
         handle = os.fdopen(descriptor, "w", encoding="utf-8")
         owned = False
-        with handle:
-            handle.write(text)
+        return handle
     finally:
         if owned:
             os.close(descriptor)
@@ -106,6 +111,7 @@ def scan_document(
     *,
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> dict[str, Any]:
     """The versioned JSON envelope shared by reports and snapshots.
@@ -137,6 +143,9 @@ def scan_document(
         document["timeout"] = timeout
     if backend is not None:
         document["backend"] = backend
+    if discover:
+        # Hosts silent on the discovery ports were not probed further.
+        document["discover"] = True
     document["devices"] = [asdict(d) for d in devices]
     return document
 
@@ -148,6 +157,7 @@ def report_json(
     services: Iterable[ServiceSpec] = (),
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> str:
     document = scan_document(
@@ -158,6 +168,7 @@ def report_json(
         devices,
         timeout=timeout,
         backend=backend,
+        discover=discover,
         complete=complete,
     )
     return json.dumps(document, indent=2) + "\n"
@@ -171,6 +182,7 @@ def save_json(
     services: Iterable[ServiceSpec] = (),
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> None:
     """Save a versioned JSON report of every scanned device."""
@@ -180,6 +192,7 @@ def save_json(
         services=services,
         timeout=timeout,
         backend=backend,
+        discover=discover,
         complete=complete,
     )
     write_text(output_path, text)

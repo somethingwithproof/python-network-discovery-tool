@@ -22,7 +22,7 @@ version:
   its type or meaning, or tightening what a schema accepts needs a new document
   `version` and a major release. Adding an optional field is a minor change.
 - **Stored data**: snapshot and SQLite history formats hostcensus must still read.
-- **Runtime support**: the supported Python versions (3.12–3.14) and the Python
+- **Runtime support**: the supported Python versions (3.12–3.15) and the Python
   API exported in `hostcensus.__all__`.
 
 | Change | Bump | Example |
