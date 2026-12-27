@@ -38,10 +38,10 @@ timeout.
 
 | Network | Hosts | Time | Peak memory |
 | --- | --- | --- | --- |
-| `/16`, JSON | 65,534 | 3.6 s | 184 MB |
-| `/16`, JSON Lines | 65,534 | 3.2 s | 56 MB |
-| `/14`, JSON Lines | 262,142 | 13.2 s | 56 MB |
-| `/12`, JSON Lines | 1,048,574 | 52.8 s | 56 MB |
+| `/16`, JSON | 65,534 | 4.0 s | 185 MB |
+| `/16`, JSON Lines | 65,534 | 4.2 s | 56 MB |
+| `/14`, JSON Lines | 262,142 | 17.1 s | 56 MB |
+| `/12`, JSON Lines | 1,048,574 | 66.4 s | 57 MB |
 
 To estimate a scan of mostly silent addresses, multiply addresses by ports by the timeout
 (0.3 seconds for most checks) and divide by `--concurrency`. With `--retries N`, multiply by
