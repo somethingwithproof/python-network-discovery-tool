@@ -51,6 +51,17 @@ def test_smtp_greeting(line, details):
         (b"+OK Dovecot ready.\r\n", "pop3", "Dovecot ready."),
         (b"+OK POP3 ready <1896.697170952@host>\r\n", "pop3", "POP3 ready"),
         (b"* OK [CAPABILITY IMAP4rev1] Dovecot ready.\r\n", "imap", "Dovecot ready."),
+        (
+            b"* OK [ID] mail.example Cyrus IMAP v2.3.16-Fedora-RPM-2.3.16-6.el6_2.5 ready\r\n",
+            "imap",
+            "mail.example Cyrus IMAP v2.3.16-Fedora-RPM-2.3.16-6.el6_2.5 ready",
+        ),
+        (
+            b"220 mx ESMTP MailEnable 10.2; ready at 12/26/26 10:00:00\r\n",
+            "smtp",
+            "ESMTP MailEnable 10.2; ready at",
+        ),
+        (b"+OK ready at Sat Dec 26 10:00:00 2026\r\n", "pop3", "ready at"),
         (b"hello\r\n", None, None),
     ],
 )

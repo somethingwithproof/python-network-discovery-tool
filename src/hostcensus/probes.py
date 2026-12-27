@@ -266,8 +266,11 @@ _GREETINGS = (
 # to the service in every comparison.
 _VOLATILE = re.compile(
     r"[;,]?\s*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? \d{1,2} [A-Z][a-z]{2} \d{4}.*"
+    r"|[;,]?\s*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} +\d{1,2} \d\d:\d\d.*"
+    r"|[;,]?\s*\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4},? \d{1,2}:\d\d.*"
     r"|\s*<[^>]*>"
-    r"|\s*(?<!\S)(?=\S*\d)[\w.-]{20,}(?!\S)"
+    # A long token with a dotted version in it is a build name, not an ID.
+    r"|\s*(?<!\S)(?=\S*\d)(?!\S*\d\.\d+\.\d)[\w.-]{20,}(?!\S)"
 )
 
 
