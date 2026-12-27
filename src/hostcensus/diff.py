@@ -134,6 +134,9 @@ class Inventory:
     discover: bool = False
     # Every address the file lists, including hosts reported down.
     listed: set[str] = field(default_factory=set)
+    # Stored entries of the uncertain hosts, and the ports probed as HTTPS.
+    uncertain_devices: list[dict[str, Any]] = field(default_factory=list)
+    https_ports: set[int] = field(default_factory=set)
 
     @property
     def settings(self) -> RecordedSettings:
@@ -226,6 +229,7 @@ def _snapshot_parts(path: Path, document: dict[str, Any]) -> dict[str, Any]:
     return {
         "devices": document["devices"],
         "probed": {_endpoint(s) for s in document["services"]},
+        "https_ports": https_ports(document["services"]),
         "created": clean(str(document.get("created", ""))),
         "target": clean(str(document.get("target", ""))),
         "timeout": timeout,
@@ -234,6 +238,11 @@ def _snapshot_parts(path: Path, document: dict[str, Any]) -> dict[str, Any]:
         "complete": _recorded_flag(document, "complete", default=True),
         "discover": _recorded_flag(document, "discover", default=False),
     }
+
+
+def https_ports(services: list[dict[str, Any]]) -> set[int]:
+    """Ports a scan probed as HTTPS, whatever the service was called."""
+    return {_endpoint(s)[0] for s in services if s.get("probe") == "https"}
 
 
 def _recorded_flag(document: dict[str, Any], key: str, *, default: bool) -> bool:
@@ -299,6 +308,8 @@ def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
         complete=complete,
         discover=parts.get("discover", False),
         listed=listed,
+        uncertain_devices=[d for d in parts["devices"] if d["ip"] in uncertain],
+        https_ports=parts.get("https_ports", set()),
     )
 
 

@@ -34,6 +34,7 @@ class Profile:
     reverse_dns: bool = True
     discover: bool = False
     retries: int = 0
+    banners: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.network, str) or "%" in self.network:
@@ -60,7 +61,7 @@ class Profile:
             or self.max_rate <= 0
         ):
             raise ConfigError("profile max_rate must be a positive number")
-        for name in ("reverse_dns", "discover"):
+        for name in ("reverse_dns", "discover", "banners"):
             if type(getattr(self, name)) is not bool:
                 raise ConfigError(f"profile {name} must be true or false")
         if type(self.retries) is not int or not 0 <= self.retries <= MAX_RETRIES:

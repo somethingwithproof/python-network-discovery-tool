@@ -64,7 +64,7 @@ per-service timeouts.
 ## Trust boundaries
 
 - **Remote services are untrusted.** Everything read from the network goes
-  through a bounded parser in `probes.py` (SSH banner, MySQL handshake, HTTP
+  through a bounded parser in `probes.py` (SSH, SMTP and other greetings, MySQL handshake, HTTP
   headers, X.509 certificate, SNMPv3 BER) and is cleaned before it is stored.
   Atheris fuzzes those parsers in CI and Hypothesis property tests cover the BER
   walker. TLS observations require certificate and hostname verification.
@@ -103,6 +103,7 @@ would otherwise look vanished.
 | `config.py`, `profiles.py` | Service definitions and named profiles |
 | `models.py`, `output.py` | Result types, versioned JSON, CSV and table output |
 | `stream.py` | JSON Lines results written during the scan, and reading them back |
+| `certs.py` | Certificate findings from a saved scan |
 | `diff.py`, `history.py` | Snapshot comparison and SQLite history |
 | `export.py` | Kadupul `add_device.php` scripts |
 | `schemas/` | JSON Schemas for every JSON document hostcensus writes |
