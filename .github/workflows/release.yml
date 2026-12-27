@@ -135,8 +135,21 @@ jobs:
           name: release-distributions
           path: artifacts
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        id: attest
         with:
           subject-path: "artifacts/dist/*"
+      - name: Name the provenance after the release
+        # Scorecard and offline verifiers look for this suffix on the release.
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: cp "$BUNDLE" "hostcensus-${RELEASE_TAG#v}.intoto.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-provenance
+          path: "*.intoto.jsonl"
+          if-no-files-found: error
+          retention-days: 30
 
   draft:
     name: Create draft GitHub release
@@ -153,6 +166,11 @@ jobs:
         with:
           name: release-distributions
           path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.attest.result == 'success'
+        with:
+          name: release-provenance
+          path: artifacts/dist
       - name: Create release with the tested artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,6 +178,11 @@ jobs:
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
+          files=(artifacts/dist/*.whl artifacts/dist/*.tar.gz artifacts/dist/SHA256SUMS)
+          # Absent only where attestations are unavailable, such as a private fork.
+          for provenance in artifacts/dist/*.intoto.jsonl; do
+            if [ -e "$provenance" ]; then files+=("$provenance"); fi
+          done
           # release-please has already created an empty draft for its tag; attach
           # the tested files and the validated CHANGES.md section to it. Never
           # touch a published release or replace assets: corrections get a new
@@ -170,12 +193,12 @@ jobs:
               echo "Release $RELEASE_TAG is published or already has assets; refusing to change it."
               exit 1
             fi
-            gh release upload "$RELEASE_TAG" artifacts/dist/*.whl artifacts/dist/*.tar.gz artifacts/dist/SHA256SUMS
+            gh release upload "$RELEASE_TAG" "${files[@]}"
             gh release edit "$RELEASE_TAG" --notes-file artifacts/release-notes.md
             exit 0
           fi
           args=()
           if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" artifacts/dist/*.whl artifacts/dist/*.tar.gz artifacts/dist/SHA256SUMS \
+          gh release create "$RELEASE_TAG" "${files[@]}" \
             --repo "$GH_REPO" --verify-tag --draft --latest=false --title "$RELEASE_TAG" \
             --notes-file artifacts/release-notes.md "${args[@]}"

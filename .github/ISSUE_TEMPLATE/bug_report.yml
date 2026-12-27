@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
+# SPDX-License-Identifier: MIT
+
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Report security problems privately through the
+        [security policy](https://github.com/somethingwithproof/python-network-discovery-tool/security/policy),
+        not here. Remove real host names, addresses and credentials before you post.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Command and output
+      description: The full command, and its output with `--verbose` where it applies.
+      render: console
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: hostcensus version
+      description: Output of `hostcensus --version`
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Python version and operating system
+      placeholder: Python 3.14 on Debian 13
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Configuration file, network layout, or the nmap version if you use `--backend nmap`.

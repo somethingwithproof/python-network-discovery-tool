@@ -91,12 +91,11 @@ are `feat:` without `!`.
    2. builds a wheel and source distribution once and runs strict Twine checks
       against the version;
    3. writes `SHA256SUMS` and creates GitHub artifact attestations for the
-      files (GitHub stores these through its attestations API; they are not
-      release assets);
-   4. attaches the wheel, source distribution and `SHA256SUMS` to the draft and
-      sets the draft's notes to the `CHANGES.md` section it validated.
+      files (GitHub stores these through its attestations API);
+   4. attaches the wheel, source distribution, `SHA256SUMS` and the provenance
+      as `hostcensus-X.Y.Z.intoto.jsonl` to the draft and sets the draft's notes to the `CHANGES.md` section it validated.
 4. When the Release workflow has finished and the draft lists the wheel, source
-   distribution and `SHA256SUMS`, a maintainer reviews the files and notes and
+   distribution, `SHA256SUMS` and `.intoto.jsonl` file, a maintainer reviews the files and notes and
    publishes it, in the GitHub UI or with
    `gh release edit vX.Y.Z --draft=false --latest`. Do not publish earlier: the
    workflow never changes a published release, so its files would be missing.
@@ -176,6 +175,10 @@ When attestations were generated:
 gh attestation verify hostcensus-3.1.0-py3-none-any.whl \
   -R somethingwithproof/python-network-discovery-tool
 ```
+
+Releases after 3.1.2 also carry the provenance as an asset. Add
+`--bundle hostcensus-X.Y.Z.intoto.jsonl` to verify with the downloaded file
+instead of GitHub's API.
 
 This process provides GitHub build provenance where supported; it does not claim a
 particular SLSA level. The old independent provenance build is retired so signatures
