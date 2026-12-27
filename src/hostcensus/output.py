@@ -111,6 +111,7 @@ def scan_document(
     *,
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> dict[str, Any]:
     """The versioned JSON envelope shared by reports and snapshots.
@@ -142,6 +143,9 @@ def scan_document(
         document["timeout"] = timeout
     if backend is not None:
         document["backend"] = backend
+    if discover:
+        # Hosts silent on the discovery ports were not probed further.
+        document["discover"] = True
     document["devices"] = [asdict(d) for d in devices]
     return document
 
@@ -153,6 +157,7 @@ def report_json(
     services: Iterable[ServiceSpec] = (),
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> str:
     document = scan_document(
@@ -163,6 +168,7 @@ def report_json(
         devices,
         timeout=timeout,
         backend=backend,
+        discover=discover,
         complete=complete,
     )
     return json.dumps(document, indent=2) + "\n"
@@ -176,6 +182,7 @@ def save_json(
     services: Iterable[ServiceSpec] = (),
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
     complete: bool = True,
 ) -> None:
     """Save a versioned JSON report of every scanned device."""
@@ -185,6 +192,7 @@ def save_json(
         services=services,
         timeout=timeout,
         backend=backend,
+        discover=discover,
         complete=complete,
     )
     write_text(output_path, text)

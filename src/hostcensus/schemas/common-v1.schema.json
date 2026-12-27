@@ -188,6 +188,10 @@
             "nmap"
           ]
         },
+        "discover": {
+          "type": "boolean",
+          "description": "Present and true when --discover was used: hosts silent on its ports have no services."
+        },
         "services": {
           "type": "array",
           "items": {

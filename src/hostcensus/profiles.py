@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from hostcensus.config import ConfigError
-from hostcensus.scanner import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, MAX_CONCURRENCY
-from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS
+from hostcensus.scanner import DEFAULT_CONCURRENCY, DEFAULT_TIMEOUT, MAX_CONCURRENCY, MAX_RETRIES
+from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS, split_targets
 
 type IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 type ProfileSettings = dict[str, Any]
@@ -32,6 +32,8 @@ class Profile:
     exclusions: list[str] = field(default_factory=list)
     max_rate: float | None = None
     reverse_dns: bool = True
+    discover: bool = False
+    retries: int = 0
 
     def __post_init__(self) -> None:
         if not isinstance(self.network, str) or "%" in self.network:
@@ -58,8 +60,11 @@ class Profile:
             or self.max_rate <= 0
         ):
             raise ConfigError("profile max_rate must be a positive number")
-        if type(self.reverse_dns) is not bool:
-            raise ConfigError("profile reverse_dns must be true or false")
+        for name in ("reverse_dns", "discover"):
+            if type(getattr(self, name)) is not bool:
+                raise ConfigError(f"profile {name} must be true or false")
+        if type(self.retries) is not int or not 0 <= self.retries <= MAX_RETRIES:
+            raise ConfigError(f"profile retries must be from 0 to {MAX_RETRIES}")
         for value in (self.services, self.ports):
             if value is not None and not isinstance(value, str):
                 raise ConfigError("profile services and ports must be comma-separated strings")
@@ -127,11 +132,14 @@ def selected_profile(config: Path | None, name: str, network: str | None) -> Pro
 
 def validate_profile_target(network: str, scope: str) -> None:
     try:
-        requested = ipaddress.ip_network(network, strict=False)
+        targets = [ipaddress.ip_network(part, strict=False) for part in split_targets(network)]
         approved = ipaddress.ip_network(scope)
     except ValueError as exc:
         raise ConfigError("profile target override must be an IP or CIDR") from exc
-    if requested.version != approved.version or (
-        requested.network_address not in approved or requested.broadcast_address not in approved
+    if any(
+        requested.version != approved.version
+        or requested.network_address not in approved
+        or requested.broadcast_address not in approved
+        for requested in targets
     ):
         raise ConfigError("target must be contained in the profile network")

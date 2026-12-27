@@ -21,7 +21,8 @@ starts:
 3. **Expand** (`targets.py`). The target becomes ordered address ranges. A range
    larger than `--max-hosts` is refused first; exclusions are then subtracted
    as ranges, so no address list is built.
-4. **Discover** (optional). With `--backend nmap`, one `nmap -sn` process (or
+4. **Discover** (optional). With `--discover`, each host first gets five plain
+   connects, and a host that neither accepts nor refuses one is not probed. With `--backend nmap`, one `nmap -sn` process (or
    one per batch of 256 when there are exclusions) is run directly, without a
    shell, and its XML is read with a size cap and parsed with defusedxml.
 5. **Probe** (`scanner.py`, `probes.py`). A fixed pool of workers takes hosts
@@ -44,11 +45,12 @@ large range or an unresponsive network cannot make a run grow without bound:
 | What | Limit |
 | --- | --- |
 | Whole scan, nmap sweep included | `--deadline`, default 3600 s; partial report, exit 4 |
-| One probe | four times its timeout, then reported `unknown` |
+| One probe | four times its timeout per try, then reported `unknown`; up to 10 `--retries` |
 | Reverse DNS | 2 s per lookup, 16 lookups at once |
 | nmap | 30 s per host; 35 s per 256 addresses per process; 64 MiB of XML |
-| Hosts, services, probes | 65,536 hosts, 64 services, 524,288 probes per run |
-| The same with `--format jsonl` | 16,777,216 hosts, 64 services, 268,435,456 probes per run |
+| Hosts, services, probes | 65,536 hosts, 524,288 probes per run |
+| The same with `--format jsonl` | 16,777,216 hosts, 268,435,456 probes per run |
+| Services | 64 defined in TOML, plus any TCP ports from `--ports` |
 | Probe starts per second | `--max-rate`, unlimited by default |
 | Sockets | `--concurrency`, default 256, at most 4096 |
 | Data read from a service | 4 KiB banner lines and MySQL packets, 16 KiB of HTTP headers |
