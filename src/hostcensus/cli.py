@@ -18,6 +18,7 @@ import inspect
 import json
 import logging
 import math
+import os
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -602,6 +603,7 @@ def scan_credentials(ctx: typer.Context, options: ScanOptions) -> SnmpCredential
 
 # Exit status when --deadline stopped the scan; a partial report was written.
 EXIT_INCOMPLETE = 4
+EXIT_INTERRUPTED = 130
 
 # Options whose CLI value overrides a profile only when given explicitly;
 # otherwise the profile's value wins over the option's default.
@@ -823,6 +825,12 @@ def stream_scan(options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | No
     except OSError as exc:
         typer.echo(t("cli.cannot_write", path=options.output or "stdout", error=exc), err=True)
         raise typer.Exit(1) from exc
+    except KeyboardInterrupt:
+        if options.output is None:
+            # A write to a pipe that nobody reads holds stdout's lock, and a normal
+            # exit would wait for it. Every finished line is already flushed.
+            os._exit(EXIT_INTERRUPTED)
+        raise
     if not complete:
         typer.echo(
             t("cli.scan_incomplete", deadline=f"{options.deadline:g}", count=writer.hosts), err=True

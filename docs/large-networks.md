@@ -27,7 +27,9 @@ from a scan that stopped early, and they refuse it unless you pass `--allow-part
   was used, and comparisons warn when only one side used it.
 - `--no-dns` skips reverse lookups. At most 16 run at once and each can wait 2 seconds,
   so on a large network they can take longer than the probes.
-- `--deadline` defaults to one hour. Raise it for a scan that needs longer.
+- `--deadline` defaults to one hour. Raise it for a scan that needs longer. It ends the
+  probing; when another program reads the output, hostcensus still waits for that program
+  to take the hosts that finished.
 - `jsonl` cannot be combined with `--history` or `--save-snapshot`.
 
 ## Measured time and memory

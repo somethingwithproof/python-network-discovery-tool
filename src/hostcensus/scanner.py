@@ -287,7 +287,7 @@ def _in_daemon_thread[T](call: Callable[[], T]) -> asyncio.Future[T]:
             return
         try:
             outcome.set_result(call())
-        except Exception as e:
+        except BaseException as e:  # the waiting side would hang without a result
             outcome.set_exception(e)
 
     threading.Thread(target=run, name="hostcensus-blocking-call", daemon=True).start()
@@ -429,6 +429,7 @@ class _Outbox:
         self._check()
 
     def _check(self) -> None:
+        """Raise the failure of an earlier write."""
         if self._failure is not None:
             raise self._failure
 
@@ -446,7 +447,10 @@ class _Outbox:
         self._writing = None
         self._failure = done.exception()
         if self._failure is None and self._pending:
-            self._write_pending()
+            try:
+                self._write_pending()
+            except RuntimeError as e:  # no thread could be started
+                self._failure = e
 
 
 @dataclass(slots=True)
@@ -696,8 +700,10 @@ class NetworkScanner:
 
         Nothing is kept once ``emit`` returns, so memory does not grow with
         the network. Hosts arrive in completion order. ``emit`` runs on another
-        thread, one call at a time, so it may block without stalling probes. An OSError from ``emit``
-        stops the scan and is raised unchanged.
+        thread, one call at a time, so it may block without stalling probes. An
+        OSError from ``emit`` stops the scan and is raised unchanged. The
+        deadline ends the probing; finished hosts are still handed over after
+        it, which takes as long as ``emit`` does.
 
         Returns:
             How many hosts were scanned
@@ -710,9 +716,14 @@ class NetworkScanner:
         outbox = _Outbox(emit)
         try:
             await self._scan(
-                targets, lambda _, device: outbox.put(device), progress, MAX_STREAM_PROBES
+                targets,
+                lambda _, device: outbox.put(device),
+                progress,
+                MAX_STREAM_PROBES,
+                outbox.flush,
             )
-        except ScanDeadlineError:
+        except Exception:
+            # Keep the hosts that did finish. A failed write is raised as itself.
             await outbox.flush()
             raise
         await outbox.flush()
@@ -724,6 +735,7 @@ class NetworkScanner:
         emit: Callable[[int, Device], Awaitable[None]],
         progress: Progress | None,
         max_probes: int,
+        flush: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         check_probe_count(len(targets), len(self.services), max_probes)
         ensure_file_limit(self.concurrency)
@@ -742,7 +754,7 @@ class NetworkScanner:
         try:
             async with limit:
                 if self.backend == "nmap":
-                    await self._scan_swept(targets, run)
+                    await self._scan_swept(targets, run, flush)
                 else:
                     await self._scan_hosts(enumerate(targets), len(targets), run)
         except TimeoutError:
@@ -800,7 +812,9 @@ class NetworkScanner:
             return
         raise error
 
-    async def _scan_swept(self, targets: TargetSet, run: _Run) -> None:
+    async def _scan_swept(
+        self, targets: TargetSet, run: _Run, flush: Callable[[], Awaitable[None]] | None = None
+    ) -> None:
         """Find hosts with nmap first, then probe the ones that answered."""
         if targets.name is not None:
             # Resolve once, before discovery: letting nmap resolve the name
@@ -819,4 +833,6 @@ class NetworkScanner:
         for prefix, hosts in targets.blocks():
             swept = await nmap_sweep(hosts, str(prefix or hosts[0]), prefix=prefix)
             await self._scan_hosts(enumerate(hosts, start), len(hosts), run, swept)
+            if flush is not None:
+                await flush()  # a failed write must not wait for the next sweep
             start += len(hosts)
