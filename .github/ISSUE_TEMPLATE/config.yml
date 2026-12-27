@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Thomas Vincent <thomasvincent@gmail.com>
+# SPDX-License-Identifier: MIT
+
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/somethingwithproof/python-network-discovery-tool/security/advisories/new
+    about: Report vulnerabilities privately.
+  - name: Roadmap
+    url: https://github.com/somethingwithproof/python-network-discovery-tool/blob/main/ROADMAP.md
+    about: See what is planned and what is out of scope.
