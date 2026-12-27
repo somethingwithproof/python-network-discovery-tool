@@ -220,4 +220,9 @@ def _add_ports(by_name: dict[str, ServiceSpec], ports: Iterable[int]) -> None:
     covered = {spec.port for spec in by_name.values() if spec.protocol == "tcp"}
     for port in ports:
         if port not in covered:
-            by_name[f"tcp-{port}"] = _spec(f"tcp-{port}", port, "tcp")
+            name = f"tcp-{port}"
+            if name in by_name:
+                raise ConfigError(
+                    f"--ports: service {name} already uses port {by_name[name].port}; rename it"
+                )
+            by_name[name] = _spec(name, port, "tcp")
