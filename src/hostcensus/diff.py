@@ -252,7 +252,13 @@ def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
     """
     try:
         text = path.read_text(encoding="utf-8")
-        document = stream_document(text) if is_stream(text) else json.loads(text)
+        if is_stream(text):
+            document = stream_document(text)
+        else:
+            document = json.loads(text)
+            if isinstance(document, dict) and document.get("format") == STREAM_FORMAT:
+                # Without its summary line nothing says whether the scan finished.
+                raise ValueError("a scan stream must hold one JSON object per line")
     except (OSError, KeyError, ValueError) as e:
         raise SnapshotError(f"cannot read {path}: {e}") from e
 
