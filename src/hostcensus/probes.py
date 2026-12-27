@@ -20,6 +20,7 @@ import contextlib
 import errno
 import ipaddress
 import logging
+import re
 import ssl
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -41,6 +42,8 @@ MAX_TEXT = 256
 MAX_HEADER_BYTES = 16384
 # StreamReader line limit; an SSH identification line is at most 255 bytes.
 MAX_LINE_BYTES = 4096
+# How long to wait for a greeting, in units of the probe's timeout.
+GREETING_WAIT = 2.5
 # A real MySQL greeting is under 200 bytes; refuse to buffer a 16 MB "packet".
 MAX_MYSQL_PACKET = 4096
 # RFC 3411 limits an SNMP engine ID to 32 octets. A longer value is still
@@ -244,6 +247,85 @@ async def ssh_probe(host: str, port: int, ctx: ProbeContext) -> ProbeResult:
         details = {"error": f"no banner: {clean(str(e)) or type(e).__name__}"}
     finally:
         await _close(writer)
+    return ProbeResult("open", details.get("software", ""), details)
+
+
+# SSH, SMTP, FTP, POP3 and IMAP servers name themselves in their first line.
+_GREETINGS = (
+    ("ssh", re.compile(r"SSH-[\d.]+-(?P<software>\S+)")),
+    # "220 host ESMTP Postfix": the host name is what separates SMTP from FTP.
+    ("smtp", re.compile(r"220[ -](?P<host>\S+)\s+(?P<software>E?SMTP\b.*)", re.IGNORECASE)),
+    ("ftp", re.compile(r"220[ -](?P<software>.*FTP.*)", re.IGNORECASE)),
+    ("pop3", re.compile(r"\+OK\b\s*(?P<software>.*)")),
+    ("imap", re.compile(r"\* (?:OK|PREAUTH)\b\s*(?:\[[^\]]*\]\s*)?(?P<software>.*)")),
+)
+
+
+def parse_greeting(line: bytes) -> Details:
+    """Name the protocol and software in a server's first line, keeping the line itself."""
+    text = clean(line)
+    if not text:
+        return {}
+    for protocol, pattern in _GREETINGS:
+        if match := pattern.match(text):
+            return {"protocol": protocol, **match.groupdict(), "banner": text}
+    return {"banner": text}
+
+
+def parse_smtp_greeting(line: bytes) -> Details:
+    """Split an RFC 5321 greeting, "220 host text"; anything else is not SMTP."""
+    text = clean(line)
+    if not text.startswith(("220 ", "220-")):
+        return {}
+    host, _, software = text[4:].partition(" ")
+    if not host:
+        return {}
+    return {"host": host, "software": software.strip()}
+
+
+async def _first_line(
+    host: str, port: int, timeout_seconds: float
+) -> bytes | PortState | Exception:
+    """The first line a server sends unprompted, the port state, or why none came."""
+    streams = await _open(host, port, timeout_seconds)
+    if isinstance(streams, str):
+        return streams
+    reader, writer = streams
+    try:
+        # Greetings lag the connection, because mail servers often look up the
+        # client first. With the connect this stays inside the probe's budget.
+        async with asyncio.timeout(GREETING_WAIT * timeout_seconds):
+            return await reader.readline()
+    except (OSError, ValueError) as e:
+        return e
+    finally:
+        await _close(writer)
+
+
+async def smtp_probe(host: str, port: int, ctx: ProbeContext) -> ProbeResult:
+    """Read the greeting and disconnect: no EHLO, no STARTTLS, no mail commands."""
+    line = await _first_line(host, port, ctx.timeout)
+    if isinstance(line, str):
+        return ProbeResult(line)
+    if isinstance(line, Exception):
+        reason = clean(str(line)) or type(line).__name__
+        return ProbeResult("open", "", {"error": f"no banner: {reason}"})
+    details = parse_smtp_greeting(line)
+    return ProbeResult("open", details.get("software", ""), details)
+
+
+async def banner_probe(host: str, port: int, ctx: ProbeContext) -> ProbeResult:
+    """Identify a service by what it says first; nothing is ever sent to it.
+
+    Sending a guess would be more revealing but unsafe: a raw printer port,
+    for one, prints whatever it receives.
+    """
+    line = await _first_line(host, port, ctx.timeout)
+    if isinstance(line, str):
+        return ProbeResult(line)
+    if isinstance(line, Exception) or not line:
+        return ProbeResult("open", "", {})
+    details = parse_greeting(line)
     return ProbeResult("open", details.get("software", ""), details)
 
 
@@ -624,6 +706,8 @@ PROBES: dict[str, tuple[Probe, Protocol]] = {
     "tcp": (connect_probe, "tcp"),
     "ssh": (ssh_probe, "tcp"),
     "mysql": (mysql_probe, "tcp"),
+    "smtp": (smtp_probe, "tcp"),
+    "banner": (banner_probe, "tcp"),
     "http": (http_probe, "tcp"),
     "https": (https_probe, "tcp"),
     "snmp": (snmp_probe, "udp"),

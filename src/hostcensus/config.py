@@ -9,6 +9,7 @@ import math
 import re
 import tomllib
 from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 
 from hostcensus.models import ServiceSpec
@@ -21,7 +22,7 @@ class ConfigError(ValueError):
 
 # A connect only needs a short wait. SNMP and TLS keep the scan-wide budget.
 CONNECT_TIMEOUT = 0.3
-_CONNECT_PROBES = frozenset({"tcp", "ssh", "mysql", "http"})
+_CONNECT_PROBES = frozenset({"tcp", "ssh", "mysql", "http", "smtp", "banner"})
 _MIN_TIMEOUT = 0.05
 
 
@@ -38,6 +39,14 @@ DEFAULT_SERVICES: tuple[ServiceSpec, ...] = (
     _spec("mysql", 3306, "mysql"),
     _spec("http", 80, "http"),
     _spec("https", 443, "https"),
+)
+
+# Known by name to --services and --ports but left out of the default scan.
+OPTIONAL_SERVICES: tuple[ServiceSpec, ...] = (
+    _spec("smtp", 25, "smtp"),
+    _spec("ftp", 21, "banner"),
+    _spec("pop3", 110, "banner"),
+    _spec("imap", 143, "banner"),
 )
 
 # Services one TOML file may define. --ports can add every TCP port on top;
@@ -122,7 +131,11 @@ def load_services(path: Path) -> tuple[ServiceSpec, ...]:
 
 
 def select_services(
-    services: tuple[ServiceSpec, ...], names: str | None, ports: str | None
+    services: tuple[ServiceSpec, ...],
+    names: str | None,
+    ports: str | None,
+    *,
+    banners: bool = False,
 ) -> tuple[ServiceSpec, ...]:
     """Apply --services (keep these names) and --ports (override or add ports).
 
@@ -133,6 +146,7 @@ def select_services(
     """
     by_name = {s.name: s for s in services}
     if names:
+        by_name = {s.name: s for s in OPTIONAL_SERVICES} | by_name
         wanted = [n.strip() for n in names.split(",") if n.strip()]
         missing = [n for n in wanted if n not in by_name]
         if missing:
@@ -142,6 +156,11 @@ def select_services(
         by_name = {n: by_name[n] for n in wanted}
 
     apply_port_overrides(by_name, ports)
+    if banners:
+        by_name = {
+            name: replace(spec, probe="banner") if spec.probe == "tcp" else spec
+            for name, spec in by_name.items()
+        }
 
     if not by_name:
         raise ConfigError("no services selected")

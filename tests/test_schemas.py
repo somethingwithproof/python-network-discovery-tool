@@ -50,6 +50,7 @@ def test_every_schema_is_valid_and_ids_are_unique():
     assert sorted(SCHEMAS) == [
         f"{name}-v1.schema.json"
         for name in (
+            "certs",
             "common",
             "compare",
             "diff",
