@@ -34,6 +34,12 @@ def test_a_range_adds_connect_checks_and_keeps_known_probes():
     assert selected["tcp-161"].protocol == "tcp"
 
 
+def test_a_range_does_not_replace_a_service_with_a_generated_name():
+    named = (scanner.ServiceSpec("tcp-80", 8080, "tcp", "http"),)
+    with pytest.raises(ConfigError, match="tcp-80 already uses port 8080"):
+        select_services(named, None, "80-81")
+
+
 def test_every_tcp_port_can_be_selected():
     assert len(select_services(DEFAULT_SERVICES, "ssh", "1-65535")) == 65535
 
@@ -66,6 +72,10 @@ def test_overlapping_targets_are_scanned_once_in_order():
 def test_the_host_limit_covers_all_targets_together():
     with pytest.raises(ValueError, match="too large: 512 addresses"):
         TargetSet.parse("10.0.0.0/24,10.0.1.0/24", 511)
+
+
+def test_repeated_targets_count_once_towards_the_limit():
+    assert len(TargetSet.parse("10.0.0.0/24,10.0.0.0/24,10.0.0.128/25", 256)) == 254
 
 
 @pytest.mark.parametrize(
