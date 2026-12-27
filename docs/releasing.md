@@ -186,7 +186,7 @@ and attached files cannot refer to different builds.
 
 ## Optional PyPI publishing
 
-PyPI publishing is **disabled by default**. Before enabling it:
+PyPI publishing is off unless the repository enables it. To set it up:
 
 1. Register the PyPI project `hostcensus` (the distribution name in
    `pyproject.toml`, the environment URL in `publish.yml`, and the checks in
@@ -199,6 +199,9 @@ PyPI publishing is **disabled by default**. Before enabling it:
    release-tag restrictions.
 4. Set repository variable `PYPI_PUBLISH_ENABLED=true`.
 
+Steps 3 and 4 are done for this repository: `pypi` accepts only `v*` tags and needs a
+maintainer's approval for each upload.
+
 A maintainer publishing the draft triggers `.github/workflows/publish.yml`.
 The job waits for configured environment approval, downloads the **existing**
 release wheel/source distribution and checksum manifest, validates the tag,
@@ -206,7 +209,9 @@ version, metadata and checksums, then publishes with short-lived OIDC credential
 It does not rebuild, use a stored API token, or skip conflicting existing versions.
 Publishing is performed by the official PyPA publishing action.
 
-For a retry, manually run Publish to PyPI with an existing **published** tag.
+For a retry, run Publish to PyPI from the published tag, because the `pypi`
+environment accepts only `v*` tags:
+`gh workflow run publish.yml --ref vX.Y.Z -f tag=vX.Y.Z`.
 Never rerun an upload to replace an existing PyPI version. After a partial upload,
 inspect which files exist and resolve it through the registry's supported process;
 if the release needs changes, prepare a new version.
