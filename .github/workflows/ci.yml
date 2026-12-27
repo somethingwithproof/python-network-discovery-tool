@@ -76,11 +76,34 @@ jobs:
           uv build --no-build-isolation --wheel
           .venv/bin/python -m installer dist/*.whl
       - run: uv run --locked --no-sync --no-build pytest -v --cov=hostcensus --cov-report=xml --cov-fail-under=90
-      - name: Upload coverage
+      - name: Keep the coverage report
         if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 1
+
+  # Separate from the tests, so the code under test never runs with id-token.
+  coverage:
+    name: Upload coverage
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: coverage
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage.xml
+          use_oidc: true
           fail_ci_if_error: false
 
   integration:
