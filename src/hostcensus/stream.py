@@ -38,11 +38,19 @@ class StreamWriter:
         *,
         timeout: float,
         backend: str,
+        discover: bool = False,
     ) -> None:
         self._handle = handle
         self.hosts = self.responsive = self.hosts_with_errors = 0
         header = scan_document(
-            STREAM_FORMAT, STREAM_VERSION, network, services, (), timeout=timeout, backend=backend
+            STREAM_FORMAT,
+            STREAM_VERSION,
+            network,
+            services,
+            (),
+            timeout=timeout,
+            backend=backend,
+            discover=discover,
         )
         # Both are known only at the end; the summary line carries them.
         del header["complete"], header["devices"]

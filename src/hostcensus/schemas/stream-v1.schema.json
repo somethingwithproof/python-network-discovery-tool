@@ -21,6 +21,7 @@
         "target": { "type": "string" },
         "timeout": { "type": "number", "exclusiveMinimum": 0 },
         "backend": { "enum": ["asyncio", "nmap"] },
+        "discover": { "type": "boolean" },
         "services": {
           "type": "array",
           "items": { "$ref": "common-v1.schema.json#/$defs/serviceSpec" }

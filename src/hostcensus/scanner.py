@@ -34,9 +34,16 @@ from typing import Literal
 from defusedxml.ElementTree import ParseError, fromstring
 from rich.progress import Progress, TaskID
 
-from hostcensus.config import DEFAULT_SERVICES
+from hostcensus.config import CONNECT_TIMEOUT, DEFAULT_SERVICES
 from hostcensus.models import LEGACY_FLAGS, Device, Service, ServiceSpec
-from hostcensus.probes import PROBES, ProbeContext, ProbeResult, SnmpCredentials, clean
+from hostcensus.probes import (
+    PROBES,
+    ProbeContext,
+    ProbeResult,
+    SnmpCredentials,
+    clean,
+    tcp_state,
+)
 from hostcensus.targets import (
     MAX_HOSTS,
     MAX_STREAM_HOSTS,
@@ -67,6 +74,13 @@ MAX_DEADLINE = 7 * 24 * 3600.0
 DEFAULT_CONCURRENCY = 256
 # Every socket in flight is a file descriptor.
 MAX_CONCURRENCY = 4096
+# Hosts being scanned at once is bounded by the probes they queue, in multiples
+# of the concurrency. One host's slowest probe then never leaves slots idle.
+QUEUE_DEPTH = 4
+# Connects that decide whether a host is worth probing with --discover. A
+# refused connection counts, so a host needs none of these ports open.
+DISCOVERY_PORTS = (22, 80, 443, 445, 3389)
+MAX_RETRIES = 10
 # Hosts x services in one run, so --ports and the config cannot multiply a
 # /16 into millions of probes.
 MAX_PROBES = 524288
@@ -441,6 +455,7 @@ class _Run:
 
     probes: asyncio.Semaphore
     lookups: asyncio.Semaphore
+    hosts: asyncio.Semaphore
     emit: Callable[[int, Device], Awaitable[None]]
     progress: Progress | None
     task: TaskID | None
@@ -470,6 +485,8 @@ class NetworkScanner:
         deadline: float | None = None,
         max_rate: float | None = None,
         reverse_dns: bool = True,
+        discover: bool = False,
+        retries: int = 0,
     ) -> None:
         if not 1 <= concurrency <= MAX_CONCURRENCY:
             raise ValueError(f"concurrency must be from 1 to {MAX_CONCURRENCY}")
@@ -479,6 +496,12 @@ class NetworkScanner:
             raise ValueError(f"host limit must be from 1 to {MAX_STREAM_HOSTS}")
         if max_rate is not None and (not math.isfinite(max_rate) or max_rate <= 0):
             raise ValueError("max rate must be positive")
+        if not 0 <= retries <= MAX_RETRIES:
+            raise ValueError(f"retries must be from 0 to {MAX_RETRIES}")
+        if discover and backend == "nmap":
+            raise ValueError("the nmap backend already discovers hosts; drop --discover")
+        self.discover = discover
+        self.retries = retries
         if deadline is not None and (not math.isfinite(deadline) or deadline <= 0):
             raise ValueError("deadline must be positive")
         self.deadline = deadline
@@ -511,6 +534,7 @@ class NetworkScanner:
         known_up: bool = False,
         lookups: asyncio.Semaphore | None = None,
         resolved: Resolved | None = None,
+        hosts: asyncio.Semaphore | None = None,
     ) -> Device:
         """Probe every configured service on one host.
 
@@ -521,6 +545,8 @@ class NetworkScanner:
             lookups: shared limit on DNS lookups in flight across hosts
             resolved: (address, DNS name) already resolved for a hostname target,
                 so discovery and probes reach the same address
+            hosts: shared limit on hosts whose services are being probed; it does
+                not cover discovery, which queues only a few connects per host
 
         Returns:
             Device object with scan results
@@ -539,8 +565,14 @@ class NetworkScanner:
         device.address = address
 
         limit = probes or asyncio.Semaphore(self.concurrency)
+        if self.discover and not known_up:
+            answered = await self._answers(address, limit)
+            if answered is False:
+                device.errors.append(HOST_DOWN)
+                return device
+            known_up = answered is True
         tasks: list[asyncio.Task[Service]] = []
-        async with asyncio.TaskGroup() as tg:
+        async with hosts or contextlib.nullcontext(), asyncio.TaskGroup() as tg:
             for spec in self.services:
                 tasks.append(tg.create_task(self._probe(address, server_name, spec, limit, device)))
 
@@ -556,6 +588,29 @@ class NetworkScanner:
         elif not device.alive and all(s.state == "filtered" for s in device.services):
             device.errors.append(HOST_DOWN)
         return device
+
+    async def _answers(self, address: str, limit: asyncio.Semaphore) -> bool | None:
+        """Whether any discovery port answers, open or refused.
+
+        None means nothing answered but a connect failed on this machine, which
+        proves nothing about the host: it must be probed, not called up or down.
+        """
+
+        async def connect(port: int) -> bool | None:
+            async with limit:
+                await self._pace()
+                try:
+                    return await tcp_state(address, port, CONNECT_TIMEOUT) in ANSWERED
+                except OSError:
+                    return None
+
+        for _ in range(self.retries + 1):
+            answers = await asyncio.gather(*map(connect, DISCOVERY_PORTS))
+            if any(answers):
+                return True
+            if None in answers:
+                return None
+        return False
 
     async def _pace(self) -> None:
         """Wait for this probe's turn under --max-rate."""
@@ -583,12 +638,16 @@ class NetworkScanner:
     ) -> Service:
         budget = self.timeout if spec.timeout is None else spec.timeout
         context = replace(self.context, timeout=budget, server_name=server_name)
+        probe, _ = PROBES[spec.probe]
         async with limit:
-            await self._pace()
             try:
-                probe, _ = PROBES[spec.probe]
-                async with asyncio.timeout(budget * PROBE_BUDGET):
-                    result = await probe(address, spec.port, context)
+                # Only silence is worth repeating: a lost packet looks the same.
+                for _ in range(self.retries + 1):
+                    await self._pace()
+                    async with asyncio.timeout(budget * PROBE_BUDGET):
+                        result = await probe(address, spec.port, context)
+                    if result.state != "filtered":
+                        break
             except TimeoutError:
                 device.errors.append(f"Error checking port {spec.port}: probe timed out")
                 result = ProbeResult("unknown")
@@ -672,6 +731,7 @@ class NetworkScanner:
         run = _Run(
             asyncio.Semaphore(self.concurrency),
             asyncio.Semaphore(DNS_CONCURRENCY),
+            asyncio.Semaphore(self._hosts_at_once(len(self.services))),
             emit,
             progress,
             progress.add_task("[cyan]Scanning network...", total=len(targets))
@@ -692,6 +752,10 @@ class NetworkScanner:
             raise ScanDeadlineError([], self.deadline or 0) from None
         if run.finished != len(targets):
             raise asyncio.CancelledError("Inventory worker cancelled before completion")
+
+    def _hosts_at_once(self, probes_per_host: int) -> int:
+        queue = QUEUE_DEPTH * self.concurrency
+        return max(1, min(self.concurrency, queue // max(1, probes_per_host)))
 
     async def _scan_hosts(
         self,
@@ -715,10 +779,12 @@ class NetworkScanner:
                     known_up=swept is not None,
                     lookups=run.lookups,
                     resolved=resolved,
+                    hosts=run.hosts,
                 )
                 await run.done(index, device)
 
-        workers = max(1, min(count, self.concurrency // max(1, len(self.services))))
+        queued = len(DISCOVERY_PORTS) if self.discover else len(self.services)
+        workers = min(count, self._hosts_at_once(queued))
         try:
             async with asyncio.TaskGroup() as tg:
                 for _ in range(workers):

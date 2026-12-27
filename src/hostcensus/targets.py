@@ -9,7 +9,8 @@ import ipaddress
 import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from itertools import batched
+from itertools import batched, chain, groupby
+from pathlib import Path
 
 from hostcensus.probes import clean
 
@@ -17,6 +18,7 @@ from hostcensus.probes import clean
 MAX_HOSTS = 65536
 # Largest network accepted when results are streamed: an IPv4 /8.
 MAX_STREAM_HOSTS = 2**24
+MAX_TARGETS_FILE = 2**20
 SCOPE_ERROR = "IPv6 scope identifiers are not supported"
 
 # Applied with fullmatch: "$" with match() also accepts a trailing newline.
@@ -123,6 +125,39 @@ class AddressRange:
             yield AddressRange(self.version, other.last + 1, self.last)
 
 
+def merged(ranges: Iterable[AddressRange]) -> list[AddressRange]:
+    """Sorted ranges with overlaps and neighbours joined, so no host is scanned twice."""
+    result: list[AddressRange] = []
+    for held in sorted(ranges):
+        if result and result[-1].version == held.version and held.first <= result[-1].last + 1:
+            last = max(result[-1].last, held.last)
+            result[-1] = AddressRange(held.version, result[-1].first, last)
+        else:
+            result.append(held)
+    return result
+
+
+def split_targets(network: str) -> list[str]:
+    """The targets in a comma-separated list."""
+    parts = [part.strip() for part in network.split(",")]
+    if not all(parts):
+        raise ValueError("empty target")
+    return parts
+
+
+def read_targets(path: Path) -> list[str]:
+    """Targets from a file: one per line, with blank lines and # comments ignored."""
+    with path.open("rb") as handle:
+        data = handle.read(MAX_TARGETS_FILE + 1)
+    if len(data) > MAX_TARGETS_FILE:
+        raise ValueError(f"{path} is larger than {MAX_TARGETS_FILE} bytes")
+    lines = (line.partition("#")[0].strip() for line in data.decode("utf-8").splitlines())
+    targets = [line for line in lines if line]
+    if not targets:
+        raise ValueError(f"{path} lists no targets")
+    return targets
+
+
 def _blocked_ranges(network: Network) -> Iterator[AddressRange]:
     """Every address an exclusion covers, including the other spellings of its hosts.
 
@@ -168,25 +203,32 @@ class TargetSet:
         blocked = [cls._exclusion(value) for value in exclusions]
         if "%" in network:
             raise ValueError(SCOPE_ERROR)
-        try:
-            net = canonical_network(network)
-        except ValueError:
-            if "/" in network:
-                raise
-            name = validate_target(network)
-            if blocked:
-                raise ValueError("IP exclusions require an IP or CIDR target") from None
-            return cls(name=name)
-        if net.num_addresses > max_hosts:
-            raise ValueError(f"Network too large: {net.num_addresses} addresses (max {max_hosts})")
-        ranges = [AddressRange.hosts(net)]
+        parts = split_targets(network)
+        nets: list[Network] = []
+        for part in parts:
+            try:
+                nets.append(canonical_network(part))
+            except ValueError:
+                if "/" in part:
+                    raise
+                name = validate_target(part)
+                if len(parts) > 1:
+                    raise ValueError(f"{name} is a hostname; scan it on its own") from None
+                if blocked:
+                    raise ValueError("IP exclusions require an IP or CIDR target") from None
+                return cls(name=name)
+        whole_nets = merged(AddressRange.of(net) for net in nets)
+        size = sum(held.last - held.first + 1 for held in whole_nets)
+        if size > max_hosts:
+            raise ValueError(f"Network too large: {size} addresses (max {max_hosts})")
+        ranges = merged(AddressRange.hosts(net) for net in nets)
         for exclusion in blocked:
             for hole in _blocked_ranges(exclusion):
                 ranges = [left for held in ranges for left in held.without(hole)]
         if not ranges:
             raise ValueError("No targets remain after exclusions")
-        whole = "/" in network and ranges == [AddressRange.hosts(net)]
-        return cls(tuple(ranges), prefix=net if whole else None)
+        whole = len(nets) == 1 and "/" in network and ranges == [AddressRange.hosts(nets[0])]
+        return cls(tuple(ranges), prefix=nets[0] if whole else None)
 
     @staticmethod
     def _exclusion(value: str) -> Network:
@@ -210,8 +252,10 @@ class TargetSet:
         set of answers stay bounded on networks of any size.
         """
         if self.prefix is None or self.prefix.num_addresses <= size:
-            for hosts in batched(self, size):
-                yield self.prefix, hosts
+            # nmap scans one IP version per run, so a block never mixes them.
+            for _, held in groupby(self.ranges, key=lambda part: part.version):
+                for hosts in batched(chain.from_iterable(held), size):
+                    yield self.prefix, hosts
             return
         length = self.prefix.max_prefixlen - (size.bit_length() - 1)
         remaining = iter(self)

@@ -78,6 +78,7 @@ def write_snapshot(
     *,
     timeout: float | None = None,
     backend: str | None = None,
+    discover: bool = False,
 ) -> None:
     """Write the alive hosts of a scan, with what was probed, as versioned JSON.
 
@@ -88,7 +89,14 @@ def write_snapshot(
     # snapshot 65k entries long.
     kept = [d for d in devices if d.alive or _uncertain(d)]
     document = scan_document(
-        SNAPSHOT_FORMAT, SNAPSHOT_VERSION, network, services, kept, timeout=timeout, backend=backend
+        SNAPSHOT_FORMAT,
+        SNAPSHOT_VERSION,
+        network,
+        services,
+        kept,
+        timeout=timeout,
+        backend=backend,
+        discover=discover,
     )
     write_text(path, json.dumps(document, indent=2) + "\n")
 
@@ -123,12 +131,15 @@ class Inventory:
     # False for a report from a scan stopped by --deadline: hosts it never
     # reached are missing, not gone.
     complete: bool = True
+    discover: bool = False
     # Every address the file lists, including hosts reported down.
     listed: set[str] = field(default_factory=set)
 
     @property
     def settings(self) -> RecordedSettings:
-        return RecordedSettings(self.target, self.timeout, self.backend, self.service_timeouts)
+        return RecordedSettings(
+            self.target, self.timeout, self.backend, self.service_timeouts, self.discover
+        )
 
 
 def _uncertain(device: Device) -> bool:
@@ -220,16 +231,17 @@ def _snapshot_parts(path: Path, document: dict[str, Any]) -> dict[str, Any]:
         "timeout": timeout,
         "backend": backend,
         "service_timeouts": effective_timeouts(document),
-        "complete": _recorded_complete(document),
+        "complete": _recorded_flag(document, "complete", default=True),
+        "discover": _recorded_flag(document, "discover", default=False),
     }
 
 
-def _recorded_complete(document: dict[str, Any]) -> bool:
-    # Files from before --deadline do not record it; they were complete.
-    complete = document.get("complete", True)
-    if not isinstance(complete, bool):
-        raise ValueError("complete must be a boolean")
-    return complete
+def _recorded_flag(document: dict[str, Any], key: str, *, default: bool) -> bool:
+    # The defaults describe files written before each flag existed.
+    value = document.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a boolean")
+    return value
 
 
 def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
@@ -285,6 +297,7 @@ def load_inventory(path: Path, *, allow_partial: bool = False) -> Inventory:
         service_timeouts=parts.get("service_timeouts", {}),
         uncertain=uncertain,
         complete=complete,
+        discover=parts.get("discover", False),
         listed=listed,
     )
 

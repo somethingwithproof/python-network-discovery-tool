@@ -17,6 +17,7 @@ import asyncio
 import inspect
 import json
 import logging
+import math
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -73,12 +74,13 @@ from hostcensus.scanner import (
     HOST_DOWN,
     MAX_CONCURRENCY,
     MAX_DEADLINE,
+    MAX_RETRIES,
     BackendUnavailableError,
     NetworkScanner,
     ScanDeadlineError,
 )
 from hostcensus.stream import StreamWriter
-from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS
+from hostcensus.targets import MAX_HOSTS, MAX_STREAM_HOSTS, read_targets
 
 logger = logging.getLogger(__name__)
 
@@ -145,10 +147,20 @@ def explicit_option(ctx: typer.Context, name: str) -> bool:
 class ScanOptions:
     """One typed schema shared by the CLI parser and scan orchestration."""
 
-    network: str | None = field(
+    network: list[str] | None = field(
         default=None,
         metadata={
-            "cli": typer.Argument(None, help="Network CIDR (e.g., 192.168.1.0/24) or single IP")
+            "cli": typer.Argument(
+                None, help="CIDR networks (e.g., 192.168.1.0/24) or IPs, or one hostname"
+            )
+        },
+    )
+    targets_file: Path | None = field(
+        default=None,
+        metadata={
+            "cli": typer.Option(
+                None, "--targets-file", help="File of networks and IPs, one per line; # comments"
+            )
         },
     )
     output: Path | None = field(
@@ -245,7 +257,9 @@ class ScanOptions:
         default=None,
         metadata={
             "cli": typer.Option(
-                None, "--ports", help="Comma list of NAME=PORT overrides or extra TCP PORTs"
+                None,
+                "--ports",
+                help="Comma list of NAME=PORT overrides, extra TCP PORTs, FIRST-LAST ranges or `common`",
             )
         },
     )
@@ -383,6 +397,24 @@ class ScanOptions:
             )
         },
     )
+    discover: bool = field(
+        default=False,
+        metadata={
+            "cli": typer.Option(
+                False,
+                "--discover/--no-discover",
+                help="Probe only hosts that answer a quick connect to common ports",
+            )
+        },
+    )
+    retries: int = field(
+        default=0,
+        metadata={
+            "cli": typer.Option(
+                0, "--retries", min=0, max=MAX_RETRIES, help="Repeat probes that get no answer"
+            )
+        },
+    )
     max_rate: float | None = field(
         default=None,
         metadata={
@@ -449,6 +481,8 @@ class ScanPlan:
     exclusions: list[str]
     max_rate: float | None = None
     reverse_dns: bool = True
+    discover: bool = False
+    retries: int = 0
     stream: bool = False
 
 
@@ -566,11 +600,26 @@ PROFILE_OVERRIDES = (
     "max_hosts",
     "max_rate",
     "reverse_dns",
+    "discover",
+    "retries",
 )
 
 
 def scan_plan(ctx: typer.Context, options: ScanOptions) -> ScanPlan:
     return build_plan(options, {n for n in PROFILE_OVERRIDES if explicit_option(ctx, n)})
+
+
+def requested_network(options: ScanOptions) -> str | None:
+    """Targets from the command line and --targets-file as one comma-separated list."""
+    targets = list(options.network or ())
+    if options.targets_file is not None:
+        try:
+            targets += read_targets(options.targets_file)
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError(f"cannot read {options.targets_file}: {exc}") from exc
+    # An empty argument, such as an unset shell variable, must not fall back to
+    # the whole profile network.
+    return ", ".join(targets) if targets else None
 
 
 def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
@@ -587,7 +636,14 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
     }
     overrides.update(services=options.services, ports=options.ports, exclusions=options.exclude)
     try:
-        settings = resolve_profile(options.network, options.config, options.profile, overrides)
+        settings = resolve_profile(
+            requested_network(options), options.config, options.profile, overrides
+        )
+        # The parser's minimums let infinity through.
+        for name in ("timeout", "max_rate"):
+            value = settings.get(name, getattr(options, name))
+            if value is not None and not math.isfinite(value):
+                raise ValueError(f"{name} must be finite")
         if streams(options) and (options.history or options.save_snapshot):
             raise ValueError(
                 "--format jsonl cannot be combined with --history or --save-snapshot; "
@@ -608,6 +664,8 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
             exclusions=settings.get("exclusions", []),
             max_rate=settings.get("max_rate", options.max_rate),
             reverse_dns=settings.get("reverse_dns", options.reverse_dns),
+            discover=settings.get("discover", options.discover),
+            retries=settings.get("retries", options.retries),
             stream=streams(options),
         )
     except ValueError as exc:
@@ -634,6 +692,8 @@ def plan_checks(options: ScanOptions, plan: ScanPlan) -> PreflightResult:
             tls_ca_file=options.tls_ca_file,
             concurrency=plan.concurrency,
             stream=plan.stream,
+            discover=plan.discover,
+            inputs=(options.targets_file,) if options.targets_file is not None else (),
         )
     except ValueError as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
@@ -676,10 +736,12 @@ def make_scanner(
             deadline=options.deadline,
             max_rate=plan.max_rate,
             reverse_dns=plan.reverse_dns,
+            discover=plan.discover,
+            retries=plan.retries,
         )
-    except BackendUnavailableError as exc:
+    except (ValueError, BackendUnavailableError) as exc:
         typer.echo(t("cli.error_prefix", error=exc), err=True)
-        raise typer.Exit(1) from exc
+        raise typer.Exit(1 if isinstance(exc, BackendUnavailableError) else 2) from exc
 
 
 def scan_progress(quiet: bool) -> Progress:
@@ -728,7 +790,12 @@ def stream_scan(options: ScanOptions, plan: ScanPlan, snmp: SnmpCredentials | No
             nullcontext(sys.stdout) if options.output is None else open_text(options.output)
         ) as handle:
             writer = StreamWriter(
-                handle, plan.network, plan.services, timeout=plan.timeout, backend=plan.backend
+                handle,
+                plan.network,
+                plan.services,
+                timeout=plan.timeout,
+                backend=plan.backend,
+                discover=plan.discover,
             )
             with scan_progress(options.quiet) as progress:
                 try:
@@ -795,6 +862,10 @@ def record_history(
         "timeout": plan.timeout,
         "concurrency": plan.concurrency,
         "max_hosts": plan.max_hosts,
+        "max_rate": plan.max_rate,
+        "reverse_dns": plan.reverse_dns,
+        "discover": plan.discover,
+        "retries": plan.retries,
         "exclusions": plan.exclusions,
         "services": [asdict(spec) for spec in plan.services],
         "ports": sorted({f"{spec.port}/{spec.protocol}" for spec in plan.services}),
@@ -830,6 +901,7 @@ def report_scan(
                 devices,
                 timeout=plan.timeout,
                 backend=plan.backend,
+                discover=plan.discover,
             )
         except OSError as exc:
             typer.echo(t("cli.cannot_write", path=options.save_snapshot, error=exc), err=True)
@@ -842,6 +914,7 @@ def _report_context(plan: ScanPlan) -> dict[str, Any]:
         "services": plan.services,
         "timeout": plan.timeout,
         "backend": plan.backend,
+        "discover": plan.discover,
     }
 
 
@@ -1066,43 +1139,15 @@ def profiles(config: Path = typer.Option(DEFAULT_PROFILE_CONFIG, "--config")) ->
 
 
 @app.command()
-def preflight(
-    network: str | None = typer.Argument(None),
-    profile: str | None = typer.Option(None, "--profile"),
-    config: Path | None = typer.Option(None, "--config"),
-    backend: Literal["asyncio", "nmap"] | None = typer.Option(None, "--backend"),
-    services: str | None = typer.Option(None, "--services"),
-    ports: str | None = typer.Option(None, "--ports"),
-    exclude: list[str] | None = typer.Option(None, "--exclude"),
-    max_hosts: int | None = typer.Option(None, "--max-hosts", min=1, max=MAX_STREAM_HOSTS),
-    concurrency: int | None = typer.Option(
-        None, "--concurrency", min=1, max=MAX_CONCURRENCY, help="Probes in flight to plan for"
-    ),
-    output: Path | None = typer.Option(None, "--output", "-o"),
-    save_snapshot: Path | None = typer.Option(None, "--save-snapshot"),
-    history: Path | None = typer.Option(None, "--history"),
-    tls_ca_file: Path | None = typer.Option(None, "--tls-ca-file", envvar="HOSTCENSUS_TLS_CA_FILE"),
-) -> None:
-    """Check target limits, backend availability and destinations without scanning."""
-    options = ScanOptions(
-        network=network,
-        profile=profile,
-        config=config,
-        backend=backend or "asyncio",
-        services=services,
-        ports=ports,
-        exclude=exclude,
-        max_hosts=max_hosts or MAX_HOSTS,
-        concurrency=concurrency or DEFAULT_CONCURRENCY,
-        output=output,
-        save_snapshot=save_snapshot,
-        history=history,
-        tls_ca_file=tls_ca_file,
-    )
-    given = {"backend": backend, "max_hosts": max_hosts, "concurrency": concurrency}
-    result = plan_checks(
-        options, build_plan(options, {name for name, value in given.items() if value is not None})
-    )
+@scan_options
+def preflight(ctx: typer.Context, **values: Any) -> None:
+    """Check target limits, backend availability and destinations without scanning.
+
+    Takes the same options as scan, so any scan command can be checked first.
+    """
+    options = ScanOptions(**values)
+    scan_credentials(ctx, options)
+    result = plan_checks(options, scan_plan(ctx, options))
     typer.echo(json.dumps(result, indent=2))
     if any(check["status"] == "error" for check in result["checks"]):
         raise typer.Exit(1)

@@ -323,4 +323,5 @@ def _settings(metadata: JSONDocument) -> RecordedSettings:
         timeout=metadata.get("timeout"),
         backend=metadata.get("backend"),
         service_timeouts=effective_timeouts(metadata),
+        discover=metadata.get("discover") is True,
     )
