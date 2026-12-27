@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/somethingwithproof/python-network-discovery-tool/schemas/certs-v1.schema.json",
+  "title": "hostcensus certificate report, version 1",
+  "description": "Printed by `certs -f json`.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "source",
+    "checked_at",
+    "within_days",
+    "checked",
+    "findings",
+    "unconfirmed"
+  ],
+  "properties": {
+    "format": {
+      "const": "hostcensus-certs"
+    },
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "within_days": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checked": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "HTTPS services whose certificate was accepted or refused."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "description": "Soonest expiry first; certificates without a recorded expiry come before them."
+    },
+    "unconfirmed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "description": "HTTPS services that could not be observed or completed no TLS handshake."
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "ip",
+        "hostname",
+        "port",
+        "problem",
+        "not_after",
+        "subject",
+        "reason"
+      ],
+      "properties": {
+        "ip": {
+          "type": "string"
+        },
+        "hostname": {
+          "type": "string"
+        },
+        "port": {
+          "$ref": "common-v1.schema.json#/$defs/port"
+        },
+        "problem": {
+          "enum": [
+            "expired",
+            "expiring",
+            "self-signed",
+            "unverified",
+            "unconfirmed"
+          ]
+        },
+        "not_after": {
+          "type": "string",
+          "description": "ISO 8601, or empty: details of a certificate that failed verification are not recorded."
+        },
+        "subject": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "description": "The verification or handshake error, when there was one."
+        }
+      }
+    }
+  }
+}

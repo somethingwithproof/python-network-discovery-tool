@@ -129,6 +129,7 @@ add --description=hostcensus-it-web-1.hostcensus-it_lab --ip=172.30.57.13 --temp
 | `history` | summaries listed | missing, invalid, or unsupported history | invalid CLI options | — | — |
 | `compare` | comparison produced, including when changes exist | unreadable history, incompatible scope/order, or write failure | invalid CLI options | — | — |
 | `diff` | no changes | `-o` file could not be written | missing, unreadable or unsupported input, or an incomplete scan without `--allow-partial` | changes found, unconfirmed observations, or an incomplete scan | — |
+| `certs` | no certificate needs attention | — | invalid options, or a missing, unreadable, unsupported or incomplete scan | findings, or HTTPS services that could not be observed | — |
 | `export` | script written | script could not be written | unreadable input, an incomplete scan without `--allow-partial`, or data that cannot be exported safely | — | — |
 
 ## Layout
@@ -140,6 +141,7 @@ add --description=hostcensus-it-web-1.hostcensus-it_lab --ip=172.30.57.13 --temp
 | `config.py`, `profiles.py` | Service definitions and validated inventory profiles |
 | `models.py`, `output.py` | Result types and terminal/JSON/CSV rendering |
 | `history.py`, `diff.py` | SQLite history and versioned file-snapshot comparisons |
+| `certs.py` | Certificates in a saved scan that need attention |
 | `preflight.py` | Local checks and bounded Nmap version lookup |
 | `export.py` | Validated and quoted Kadupul import scripts |
 
@@ -183,9 +185,10 @@ hostcensus scan 10.0.0.0/24 --format json | jq '.devices[]'  # JSON report on st
 | `--max-rate N` | Start at most N probes per second (default: no limit). |
 | `--dns`, `--no-dns` | Look up the DNS name of each host that answers (default: on). |
 | `--history PATH` | Record the completed scan in an opt-in SQLite history database. |
-| `--services NAMES` | Comma list of service names to check, in that order (default: all). |
+| `--services NAMES` | Comma list of service names to check, in that order (default: all). `smtp`, `ftp`, `pop3` and `imap` are checked only when named here. |
 | `--ports SPEC` | Comma list of `NAME=PORT` (move a service), `PORT` or `FIRST-LAST` (add plain TCP checks named `tcp-PORT`), or `common` (add about 60 well-known ports). |
 | `--discover` | First connect to TCP 22, 80, 443, 445 and 3389, and probe only hosts that answer or refuse. Misses hosts that drop all five. |
+| `--banners` | On plain TCP checks, also read what the server says first and name the protocol when it is SSH, SMTP, FTP, POP3 or IMAP. Sends nothing. |
 | `--retries N` | Repeat a probe that got no answer up to N times (default 0, at most 10). |
 | `--snmp-community-file PATH` | File holding the SNMPv2c community for the system MIB query. Env: `HOSTCENSUS_SNMP_COMMUNITY` (the value) or `HOSTCENSUS_SNMP_COMMUNITY_FILE` (the path). |
 | `--snmp-user` | SNMPv3 user. Env: `HOSTCENSUS_SNMP_USER`. |
@@ -203,6 +206,8 @@ Each open service is fingerprinted from what it sends before any login. Nothing 
 | Probe | Reads | `version` | `details` keys |
 | --- | --- | --- | --- |
 | `ssh` | RFC 4253 identification line | software, e.g. `OpenSSH_10.0` | `protocol`, `software`, `comments` |
+| `smtp` | `220` greeting; no `EHLO`, `STARTTLS` or mail command is sent | text after the host name, e.g. `ESMTP Postfix` | `host`, `software`, `banner`, or `error` |
+| `banner` | First line the server sends unprompted | software text when the protocol is recognized | `banner`, and `protocol`, `software`, `host` when recognized |
 | `mysql` | MySQL/MariaDB initial handshake | server version | `server_version`, `flavor`, `auth_plugin`, or `error_code`/`error` |
 | `http` | `HEAD /` response | `Server` header | `status`, `server` |
 | `https` | TLS handshake, certificate, `HEAD /` | `Server` header | `tls_version`, `cert_verified`, `cert_verify_error`, `cert_subject`, `cert_issuer`, `cert_sans`, `cert_not_before`, `cert_not_after` (UTC ISO 8601), `cert_self_signed`, `status`, `server` |
@@ -211,6 +216,8 @@ Each open service is fingerprinted from what it sends before any login. Nothing 
 A hostname target is resolved once per host and every probe connects to that address, recorded as `address` in the results; the name is used only for TLS SNI, certificate verification and the HTTP `Host` header. A name that does not resolve gives `unknown` states and a `Cannot resolve` error. Reverse DNS names are kept only when they contain hostname characters, and at most 16 lookups run at once. HTTPS uses certificate and hostname verification against the system store or `--tls-ca-file`. The trust store is loaded once for the scan and reused for every HTTPS probe. The TCP connect and the TLS handshake are timed separately, so a port that accepts connections but stalls the handshake is `open` with `tls_error`, not `filtered`. If verification fails, the result records `cert_verified: false` and `cert_verify_error`; it does not retry with weaker settings or send an HTTP request. Certificate details and HTTP headers are collected only after verification succeeds. Supply the correct CA bundle for private-CA services. Older reports may contain `cert_read_unverified`, which current probes no longer produce.
 
 SNMP secrets are read only from environment variables or from files (`--snmp-*-file`, or the matching `HOSTCENSUS_SNMP_*_FILE` variable), never from command-line values, which other local users can see in the process list. `--snmp-community`, `--snmp-auth-key` and `--snmp-priv-key` with a value exit with code 2 and name the replacement. A secret file must be non-empty UTF-8 of at most 4096 bytes; one trailing newline is ignored, and setting both a variable and a file for the same secret is an error. Errors name the file but never print its contents. Scan reports and history do not intentionally include credential values. The exporter has a separate, explicit `--include-credentials` option described below. A community selects SNMPv2c; a user selects SNMPv3, with authentication when an auth key is given and privacy when both keys are given (`snmp_security_level` records which). hostcensus refuses, with exit code 2, to combine a community with a v3 user, to use a privacy key without an auth key, or to use keys without a user, and it never retries a failed v3 query with v2c or a lower security level. Agents that only speak v1/v2c ignore the credential-free v3 discovery, so they show as open only when a community is supplied.
+
+The `version` of a mail or FTP greeting leaves out times and session IDs, which would look like a change in every comparison; `banner` keeps the whole line.
 
 Banner text is reduced to printable characters and capped at 256 characters before it is stored or shown. Reads are bounded too: 4 KiB per line, 4 KiB for a MySQL greeting, 16 KiB of HTTP headers. An SNMP engine ID longer than 32 octets is truncated before it is stored. HTTP and HTTPS send a Host header with an IPv6 address in brackets and with the port when it is not 80 or 443. CSV cells that start with a spreadsheet formula trigger are prefixed so the cell stays text.
 
@@ -259,7 +266,7 @@ port = 8443
 probe = "https"
 ```
 
-`probe` is one of `tcp`, `ssh`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is a probe, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `ssh`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
+`probe` is one of `tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`, `https` or `snmp` and defaults to the service name when that is `ssh`, `mysql`, `http`, `https` or `snmp`, else `tcp`. Only `snmp` uses UDP. Service names are lowercase letters, digits, `-` and `_`. Two services cannot share a port and protocol; history records one state for that pair. `timeout` is optional, in seconds, and at least 0.05. Connect-style probes (`tcp`, `banner`, `ssh`, `smtp`, `mysql`, `http`) default to 0.3 seconds. `snmp` and `https` use the scan `--timeout` when the service does not set `timeout`. `--timeout` does not replace a budget the service already has.
 
 JSON reports are versioned documents (`"format": "hostcensus-report"`, `"version": 1`) that record the target, probed services and settings next to `devices`; `--format json` without `-o` writes the report to stdout instead of the table. Every JSON output has a published schema; see [JSON output](docs/json-output.md). Devices keep the original `ip`, `alive`, `ssh`, `snmp`, `mysql`, `hostname` and `errors` fields and add a `services` list with each probe's `name`, `port`, `protocol`, `state` (`open`, `closed`, `filtered`, or `unknown` when the probe failed locally or hit its deadline), `version` and `details`. CSV output gains trailing `services` and `versions` columns for the open ones. The `ssh`, `snmp` and `mysql` booleans follow the services with exactly those names.
 
@@ -293,7 +300,7 @@ start with the same plan.
 
 Profiles accept `network`, `exclusions`, `services`, `ports`, `backend`, `timeout`,
 `concurrency`, `max_hosts`, `max_rate`,
-`reverse_dns`, `discover`, and `retries`. `services` and `ports` use the existing comma-list
+`reverse_dns`, `discover`, `retries`, and `banners`. `services` and `ports` use the existing comma-list
 syntax. Explicit CLI options override profile settings; repeated `--exclude`
 options add to profile exclusions. An explicit network with `--profile` must be
 contained in that profile's IP/CIDR scope. Hostnames remain supported for direct
@@ -368,6 +375,16 @@ A snapshot is JSON with `format: "hostcensus-snapshot"`, `version: 1`, the hostc
 A report from a scan stopped by `--deadline` (`"complete": false`) lists only the hosts it reached, so `diff` and `export` refuse it with exit code 2. `--allow-partial` accepts it with a warning on stderr: `diff` then lists hosts the incomplete scan did not list at all under `unsettled_hosts` as `unscanned` instead of vanished (a host it listed as down is still vanished), sets `partial` to true and never reports no change, and `export` writes a warning into the script header.
 
 `diff` exit codes: `0` no changes, `3` changes found, observations that could not be confirmed, or an incomplete input (`changed` is true whenever any list, including `unsettled_hosts` and `unconfirmed`, is non-empty, or `partial` is true), `2` a file is missing, unreadable, not a supported snapshot, or incomplete without `--allow-partial`, `1` the `-o` file could not be written.
+
+## Certificate expiry
+
+```bash
+hostcensus certs monday.json                         # expiring within 30 days
+hostcensus certs monday.json --within 60d -f json    # JSON on stdout
+hostcensus certs --history inventory.sqlite3         # latest recorded scan
+```
+
+`certs` reads a report, snapshot or history scan (`--scan ID`) and sends no traffic. It lists HTTPS certificates that have expired, expire within the window, are self-signed, or failed verification, soonest first. A scan does not record the dates of a certificate that failed verification, so those rows show the verification error instead. HTTPS services that could not be observed are listed as `unconfirmed`, not counted as healthy. A scan that did not check HTTPS exits 2.
 
 ## Kadupul export
 

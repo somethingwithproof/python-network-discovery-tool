@@ -29,7 +29,17 @@ from hostcensus import cli
 # Typer forces colour under CI (GITHUB_ACTIONS, FORCE_COLOR); the contract is
 # the text, not its styling.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
-COMMANDS = ("scan", "preflight", "profiles", "history", "compare", "diff", "export", "version")
+COMMANDS = (
+    "scan",
+    "preflight",
+    "profiles",
+    "history",
+    "compare",
+    "diff",
+    "certs",
+    "export",
+    "version",
+)
 
 
 def hostcensus(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:

@@ -32,6 +32,7 @@ from rich.console import Console
 from rich.logging import RichHandler
 from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn
 
+from hostcensus.certs import check_certificates, parse_window, print_certificates
 from hostcensus.compat import (
     DEFAULT_HISTORY,
     DEFAULT_PROFILE_CONFIG,
@@ -46,6 +47,7 @@ from hostcensus.diff import (
     Inventory,
     SnapshotError,
     compare,
+    https_ports,
     load_inventory,
     print_diff,
     write_snapshot,
@@ -260,6 +262,16 @@ class ScanOptions:
                 None,
                 "--ports",
                 help="Comma list of NAME=PORT overrides, extra TCP PORTs, FIRST-LAST ranges or `common`",
+            )
+        },
+    )
+    banners: bool = field(
+        default=False,
+        metadata={
+            "cli": typer.Option(
+                False,
+                "--banners/--no-banners",
+                help="Read what services on plain TCP ports say first, to identify them",
             )
         },
     )
@@ -602,6 +614,7 @@ PROFILE_OVERRIDES = (
     "reverse_dns",
     "discover",
     "retries",
+    "banners",
 )
 
 
@@ -653,6 +666,7 @@ def build_plan(options: ScanOptions, explicit: set[str]) -> ScanPlan:
             load_services(options.config) if options.config else DEFAULT_SERVICES,
             settings.get("services", options.services),
             settings.get("ports", options.ports),
+            banners=settings.get("banners", options.banners),
         )
         return ScanPlan(
             network=str(settings["network"]),
@@ -1113,6 +1127,59 @@ def history_compare(
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
         typer.echo(t("cli.comparison_failed", error=exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command()
+def certs(
+    source: Path | None = typer.Argument(None, help="Snapshot, or a json or jsonl scan report"),
+    history_path: Path | None = typer.Option(
+        None, "--history", help="Read a scan from this history database instead of a file"
+    ),
+    scan_id: int | None = typer.Option(
+        None, "--scan", min=1, help="Scan ID in --history (default: the latest)"
+    ),
+    within: str = typer.Option("30d", "--within", help="Report certificates expiring this soon"),
+    format: Literal["table", "json"] = typer.Option("table", "--format", "-f"),
+    allow_partial: bool = typer.Option(
+        False, "--allow-partial", help="Read a scan that stopped early; unreached hosts are missing"
+    ),
+) -> None:
+    """
+    List certificates that expire soon, have expired or failed verification.
+
+    Reads a saved scan and sends no traffic. Exit status: 0 none need attention,
+    3 findings or HTTPS services that could not be observed, 2 unreadable input.
+    """
+    try:
+        days = parse_window(within)
+        if (source is None) == (history_path is None):
+            raise ValueError("give either a report file or --history")
+        if history_path is not None:
+            store = HistoryStore(history_path)
+            if scan_id is None:
+                latest = store.list_summaries(1)
+                if not latest:
+                    raise ValueError(f"{history_path} holds no scans")
+                scan_id = latest[0]["id"]
+            scan = store.get(scan_id)
+            devices, label = scan["devices"], f"{history_path} scan {scan_id}"
+            ports = https_ports(scan["metadata"]["services"])
+        elif source is not None:
+            if scan_id is not None:
+                raise ValueError("--scan needs --history")
+            inventory = load_inventory(source, allow_partial=allow_partial)
+            warn_partial([inventory])
+            devices, label = [*inventory.devices, *inventory.uncertain_devices], str(source)
+            ports = inventory.https_ports
+        report = check_certificates(devices, label, days, https_ports=ports)
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as exc:
+        typer.echo(t("cli.error_prefix", error=exc), err=True)
+        raise typer.Exit(2) from exc
+    if format == "json":
+        typer.echo(json.dumps(report.to_dict(), indent=2))
+    else:
+        print_certificates(report, console)
+    raise typer.Exit(0 if report.clear else EXIT_CHANGED)
 
 
 @app.command()
